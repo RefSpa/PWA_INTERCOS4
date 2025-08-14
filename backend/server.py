@@ -818,9 +818,9 @@ async def reconcile_entities(reconciliation_data: Dict[str, Any]):
         matched_amount = sum(match["a"]["amount_mad"] for match in matches)
         
         return {
-            "matches": matches,
-            "unmatchedA": unmatched_a,
-            "unmatchedB": unmatched_b,
+            "matches": serialize_mongo_doc(matches),
+            "unmatchedA": serialize_mongo_doc(unmatched_a),
+            "unmatchedB": serialize_mongo_doc(unmatched_b),
             "summary": {
                 "totalA": total_a,
                 "totalB": total_b,
