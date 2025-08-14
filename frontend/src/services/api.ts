@@ -83,6 +83,13 @@ export const rowsApi = {
   }
 }
 
+export const authApi = {
+  login: (username: string, password: string, entity?: string) => 
+    apiClient.post('/auth/login', { username, password, entity }),
+    
+  logout: () => apiClient.post('/auth/logout')
+}
+
 export const submissionsApi = {
   submit: (entity: string, period: string) => 
     apiClient.post('/submit', { entity, period }),
