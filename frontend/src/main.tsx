@@ -21,17 +21,17 @@ function renderApp() {
 
 // Enable MSW conditionally
 async function enableMocking() {
-  // Only run MSW in development when specifically enabled
-  if (process.env.NODE_ENV === 'development' && window.location.search.includes('msw=true')) {
+  // Auto-enable MSW in development mode
+  if (process.env.NODE_ENV === 'development') {
     console.log('🔧 Activating MSW for API simulation...')
     
     try {
       const { worker } = await import('./mocks/browser')
       await worker.start({
         onUnhandledRequest: 'bypass',
-        quiet: true
+        quiet: false
       })
-      console.log('✅ MSW activated successfully')
+      console.log('✅ MSW activated successfully - All API calls will be intercepted')
     } catch (error) {
       console.warn('⚠️ MSW failed to start:', error)
       console.log('🔄 Continuing without MSW...')
