@@ -60,33 +60,19 @@
   <body>
     <div id="root"></div>
     
-    <!-- Service Worker Registration -->
+    <!-- Service Worker Registration (temporarily disabled for MSW) -->
     <script>
-      // Register service worker for PWA functionality
+      // Temporarily disable PWA Service Worker to allow MSW to work
+      /*
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js')
-            .then((registration) => {
-              console.log('SW registered: ', registration);
-              
-              // Check for updates
-              registration.addEventListener('updatefound', () => {
-                const newWorker = registration.installing;
-                newWorker.addEventListener('statechange', () => {
-                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    // Show update available notification
-                    if (window.confirm('Une nouvelle version est disponible. Recharger maintenant ?')) {
-                      window.location.reload();
-                    }
-                  }
-                });
-              });
-            })
-            .catch((registrationError) => {
-              console.log('SW registration failed: ', registrationError);
-            });
-        });
+            .then(registration => console.log('SW registered'))
+            .catch(error => console.log('SW registration failed'))
+        })
       }
+      */
+      console.log('PWA Service Worker disabled - MSW will handle requests')
 
       // PWA Install Prompt
       let deferredPrompt;
