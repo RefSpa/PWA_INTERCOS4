@@ -1,133 +1,366 @@
+import { useState, useRef } from 'react'
+import { 
+  Upload, 
+  Download, 
+  AlertCircle, 
+  CheckCircle, 
+  Trash2, 
+  Save, 
+  Send,
+  FileSpreadsheet,
+  Eye,
+  Edit
+} from 'lucide-react'
+import { toast } from 'sonner'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import Papa from 'papaparse'
-import ExcelJS from 'exceljs'
-import { getRows, upsertRow, deleteRow, ImportRow } from '@/api/mock'
+import { Button } from '@/components/ui/Button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
+
+import { useRows } from '@/hooks/useRows'
 import { useAuth } from '@/store/auth'
+import { submissionsApi } from '@/services/api'
+import { formatCurrency, formatDate, getStatusColor, getStatusLabel } from '@/lib/utils'
+import { ImportRow } from '@/mocks/handlers'
 
-type Err = { line: number, field: string, message: string }
-
-export default function Importer(){
+export default function Importer() {
   const { period, entity } = useAuth()
-  const [rows, setRows] = useState<ImportRow[]>([])
-  const [errors, setErrors] = useState<Err[]>([])
+  const { rows, loading, error, importFile, deleteRow, fetchRows } = useRows({
+    periode: period,
+    entite: entity || undefined
+  })
+  
+  const [importLoading, setImportLoading] = useState(false)
+  const [validationErrors, setValidationErrors] = useState<Array<{
+    line: number
+    field: string
+    message: string
+  }>>([])
+  const [viewMode, setViewMode] = useState<'detail' | 'synthese'>('detail')
+  const [submissionStatus, setSubmissionStatus] = useState({
+    submitted: false,
+    validated: false
+  })
+  
   const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(()=>{ setRows(getRows(period, entity ?? undefined)) }, [period, entity])
+  // Calculate totals
+  const totals = rows.reduce((acc, row) => {
+    acc.mad += row.montantMAD
+    acc.local += row.montantLocal
+    return acc
+  }, { mad: 0, local: 0 })
 
-  function validate(r: ImportRow): Err[]{
-    const errs: Err[] = []
-    if (!r.reference) errs.push({ line: Number(r.id), field: 'reference', message: 'Référence obligatoire'})
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) errs.push({ line: Number(r.id), field: 'date', message: 'Date au format AAAA-MM-JJ'})
-    if (!/^[A-Z]{3}$/.test(r.devise)) errs.push({ line: Number(r.id), field: 'devise', message: 'Devise ISO 4217'})
-    if (Math.abs(r.montantMAD - r.montantLocal*r.taux) > 1) errs.push({ line: Number(r.id), field: 'montantMAD', message: 'Cohérence montant/taux/MAD'})
-    return errs
+  // Validation function
+  const validateRow = (row: ImportRow) => {
+    const errors = []
+    if (!row.reference) errors.push({ line: parseInt(row.id), field: 'reference', message: 'Référence obligatoire' })
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date)) errors.push({ line: parseInt(row.id), field: 'date', message: 'Date au format AAAA-MM-JJ' })
+    if (!/^[A-Z]{3}$/.test(row.devise)) errors.push({ line: parseInt(row.id), field: 'devise', message: 'Devise ISO 4217' })
+    if (Math.abs(row.montantMAD - row.montantLocal * row.taux) > 1) {
+      errors.push({ line: parseInt(row.id), field: 'montantMAD', message: 'Cohérence montant/taux/MAD' })
+    }
+    return errors
   }
 
-  function onFile(file: File){
-    const ext = file.name.split('.').pop()?.toLowerCase()
-    if (ext === 'csv'){
-      Papa.parse(file, { header: true, complete: res => {
-        const imported = (res.data as any[]).map((r,i)=> ({
-          id: String(Date.now()+i),
-          entite: entity ?? 'ENT_001',
-          contrepartie: r.contrepartie || 'ENT_002',
-          periode: period,
-          reference: r.reference || '',
-          nature: r.nature || '',
-          compteLocal: r.compteLocal || '',
-          compteGroupe: r.compteGroupe || '',
-          date: r.date || '',
-          devise: r.devise || 'MAD',
-          taux: Number(r.taux || 1),
-          montantLocal: Number(r.montantLocal || 0),
-          montantMAD: Number(r.montantMAD || 0),
-          commentaire: r.commentaire || ''
-        }))
-        const allErrs = imported.flatMap(validate)
-        setErrors(allErrs)
-        imported.forEach(upsertRow)
-        setRows(getRows(period, entity ?? undefined))
-      }})
-    } else {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const wb = XLSX.read(reader.result, { type: 'binary' })
-        const ws = wb.Sheets[wb.SheetNames[0]]
-        const data = XLSX.utils.sheet_to_json(ws)
-        const imported = (data as any[]).map((r,i)=> ({
-          id: String(Date.now()+i),
-          entite: entity ?? 'ENT_001',
-          contrepartie: r.contrepartie || 'ENT_002',
-          periode: period,
-          reference: r.reference || '',
-          nature: r.nature || '',
-          compteLocal: r.compteLocal || '',
-          compteGroupe: r.compteGroupe || '',
-          date: r.date || '',
-          devise: r.devise || 'MAD',
-          taux: Number(r.taux || 1),
-          montantLocal: Number(r.montantLocal || 0),
-          montantMAD: Number(r.montantMAD || 0),
-          commentaire: r.commentaire || ''
-        }))
-        const allErrs = imported.flatMap(validate)
-        setErrors(allErrs)
-        imported.forEach(upsertRow)
-        setRows(getRows(period, entity ?? undefined))
+  // Handle file import
+  const handleFileImport = async (file: File) => {
+    try {
+      setImportLoading(true)
+      const result = await importFile(file)
+      
+      if (result.errors?.length > 0) {
+        setValidationErrors(result.errors)
+        toast.error(`Import terminé avec ${result.errors.length} erreur(s)`)
+      } else {
+        toast.success(`${result.imported} ligne(s) importée(s) avec succès`)
+        setValidationErrors([])
       }
-      reader.readAsBinaryString(file)
+    } catch (err) {
+      toast.error('Erreur lors de l\'import du fichier')
+    } finally {
+      setImportLoading(false)
     }
   }
 
-  const totals = useMemo(()=>{
-    return rows.reduce((acc,r)=>{ acc.mad += r.montantMAD; acc.local += r.montantLocal; return acc }, {mad:0, local:0})
-  }, [rows])
+  // Handle row deletion
+  const handleDeleteRow = async (id: string) => {
+    try {
+      await deleteRow(id)
+      toast.success('Ligne supprimée')
+    } catch (err) {
+      toast.error('Erreur lors de la suppression')
+    }
+  }
+
+  // Submit declaration
+  const handleSubmit = async () => {
+    if (!entity) return
+    
+    try {
+      await submissionsApi.submit(entity, period)
+      setSubmissionStatus(prev => ({ ...prev, submitted: true }))
+      toast.success('Déclaration soumise avec succès')
+      await fetchRows()
+    } catch (err) {
+      toast.error('Erreur lors de la soumission')
+    }
+  }
+
+  // Validate declaration
+  const handleValidate = async () => {
+    if (!entity) return
+    
+    try {
+      await submissionsApi.validate(entity, period)
+      setSubmissionStatus(prev => ({ ...prev, validated: true }))
+      toast.success('Déclaration validée - Accès détaillé ouvert pour la contrepartie')
+      await fetchRows()
+    } catch (err) {
+      toast.error('Erreur lors de la validation')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-32 bg-gray-200 animate-pulse rounded-xl" />
+        <div className="h-96 bg-gray-200 animate-pulse rounded-xl" />
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        <input ref={fileRef} type="file" accept=".csv,.xlsx" onChange={e=> e.target.files && onFile(e.target.files[0])} />
-        <button className="border px-3 py-2 rounded" onClick={()=>fileRef.current?.click()}>Importer CSV/XLSX</button>
-        <a className="border px-3 py-2 rounded" href="https://sheet.new" target="_blank">Télécharger gabarit (exemple)</a>
-      </div>
-      {errors.length>0 && (
-        <div className="border rounded p-3 bg-red-50">
-          <div className="font-medium mb-2">Erreurs détectées</div>
-          <ul className="text-sm list-disc pl-6 space-y-1">
-            {errors.slice(0,10).map((e,i)=> <li key={i}>Ligne {e.line}: {e.field} — {e.message}</li>)}
-          </ul>
-          {errors.length>10 && <div className="text-xs text-gray-500 mt-1">+{errors.length-10} autres…</div>}
-        </div>
-      )}
-      <div className="text-sm text-gray-600">Total lignes: {rows.length} — Somme MAD: {totals.mad.toLocaleString()}</div>
-      <div className="overflow-auto">
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr className="text-left border-b">
-              {['Ref','Entité','Contrepartie','Date','Devise','Taux','Montant','MAD','Commentaire',''].map(h=>(
-                <th key={h} className="py-2 pr-6">{h}</th>
+    <div className="space-y-8">
+      {/* Import Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5 text-blue-600" />
+            Import de fichiers
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,.xlsx,.xls"
+              onChange={(e) => e.target.files && handleFileImport(e.target.files[0])}
+              className="hidden"
+            />
+            
+            <Button
+              onClick={() => fileRef.current?.click()}
+              disabled={importLoading}
+              className="flex items-center gap-2"
+            >
+              <Upload className="h-4 w-4" />
+              {importLoading ? 'Import en cours...' : 'Importer CSV/XLSX'}
+            </Button>
+            
+            <Button variant="outline" className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              Télécharger gabarit
+            </Button>
+            
+            <Button variant="outline" className="flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4" />
+              Ouvrir Google Sheets
+            </Button>
+          </div>
+
+          {/* Context Info */}
+          <div className="flex items-center gap-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <div className="text-sm">
+              <span className="font-medium text-blue-900">Période:</span>
+              <span className="ml-2 text-blue-700">{period}</span>
+            </div>
+            {entity && (
+              <>
+                <div className="w-1 h-1 bg-blue-400 rounded-full" />
+                <div className="text-sm">
+                  <span className="font-medium text-blue-900">Entité:</span>
+                  <span className="ml-2 text-blue-700">{entity}</span>
+                </div>
+              </>
+            )}
+            <div className="w-1 h-1 bg-blue-400 rounded-full" />
+            <div className="text-sm">
+              <span className="font-medium text-blue-900">Cut-off:</span>
+              <span className="ml-2 text-blue-700">{new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()}/{String(new Date().getMonth() + 1).padStart(2, '0')}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Validation Errors */}
+      {validationErrors.length > 0 && (
+        <Card className="border-red-200 bg-red-50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-red-800">
+              <AlertCircle className="h-5 w-5" />
+              Erreurs détectées ({validationErrors.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {validationErrors.slice(0, 10).map((error, idx) => (
+                <div key={idx} className="text-sm text-red-700">
+                  <span className="font-medium">Ligne {error.line}:</span>
+                  <span className="ml-2">{error.field} — {error.message}</span>
+                </div>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(r=> (
-              <tr key={r.id} className="border-b">
-                <td className="py-2 pr-6">{r.reference}</td>
-                <td className="py-2 pr-6">{r.entite}</td>
-                <td className="py-2 pr-6">{r.contrepartie}</td>
-                <td className="py-2 pr-6">{r.date}</td>
-                <td className="py-2 pr-6">{r.devise}</td>
-                <td className="py-2 pr-6">{r.taux}</td>
-                <td className="py-2 pr-6">{r.montantLocal}</td>
-                <td className="py-2 pr-6">{r.montantMAD}</td>
-                <td className="py-2 pr-6">{r.commentaire}</td>
-                <td><button className="text-red-600" onClick={()=>{ deleteRow(r.id); location.reload() }}>Supprimer</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              {validationErrors.length > 10 && (
+                <div className="text-xs text-red-600">
+                  +{validationErrors.length - 10} autres erreurs...
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Data Overview */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5 text-green-600" />
+              Données importées
+            </CardTitle>
+            
+            <div className="flex items-center gap-3">
+              {/* View Toggle */}
+              <div className="flex items-center border rounded-lg p-1">
+                <Button
+                  variant={viewMode === 'detail' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('detail')}
+                  className="h-8"
+                >
+                  Détail
+                </Button>
+                <Button
+                  variant={viewMode === 'synthese' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('synthese')}
+                  className="h-8"
+                >
+                  Synthèse
+                </Button>
+              </div>
+
+              {/* Action Buttons */}
+              <Button 
+                onClick={handleSubmit}
+                disabled={submissionStatus.submitted || validationErrors.length > 0}
+                className="flex items-center gap-2"
+              >
+                <Send className="h-4 w-4" />
+                Soumettre
+              </Button>
+              
+              <Button
+                variant="secondary"
+                onClick={handleValidate}
+                disabled={!submissionStatus.submitted || submissionStatus.validated}
+                className="flex items-center gap-2"
+              >
+                <CheckCircle className="h-4 w-4" />
+                Valider
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        
+        <CardContent>
+          {/* Summary Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <div className="text-2xl font-bold text-gray-900">{rows.length}</div>
+              <div className="text-sm text-gray-600">Lignes totales</div>
+            </div>
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <div className="text-2xl font-bold text-green-600">{formatCurrency(totals.mad)}</div>
+              <div className="text-sm text-gray-600">Montant MAD</div>
+            </div>
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <div className="text-2xl font-bold text-blue-600">
+                {rows.filter(r => r.status === 'reconciliation').length}
+              </div>
+              <div className="text-sm text-gray-600">En réconciliation</div>
+            </div>
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <div className="text-2xl font-bold text-orange-600">{validationErrors.length}</div>
+              <div className="text-sm text-gray-600">Erreurs actives</div>
+            </div>
+          </div>
+
+          {/* Data Table */}
+          {rows.length === 0 ? (
+            <div className="text-center py-12">
+              <FileSpreadsheet className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 mb-2">Aucune donnée importée</p>
+              <p className="text-sm text-gray-500">Importez un fichier CSV ou Excel pour commencer</p>
+            </div>
+          ) : (
+            <div className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Statut</TableHead>
+                    <TableHead>Référence</TableHead>
+                    <TableHead>Entité</TableHead>
+                    <TableHead>Contrepartie</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Nature</TableHead>
+                    <TableHead>Devise</TableHead>
+                    <TableHead>Montant Local</TableHead>
+                    <TableHead>Montant MAD</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row.id} className="hover:bg-gray-50">
+                      <TableCell>
+                        <Badge className={getStatusColor(row.status)}>
+                          {getStatusLabel(row.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-medium">{row.reference}</TableCell>
+                      <TableCell>{row.entite}</TableCell>
+                      <TableCell>{row.contrepartie}</TableCell>
+                      <TableCell>{formatDate(row.date)}</TableCell>
+                      <TableCell>{row.nature}</TableCell>
+                      <TableCell>{row.devise}</TableCell>
+                      <TableCell>{row.montantLocal.toLocaleString()}</TableCell>
+                      <TableCell className="font-medium">{formatCurrency(row.montantMAD)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-red-600 hover:text-red-700"
+                            onClick={() => handleDeleteRow(row.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }
