@@ -284,6 +284,8 @@ test_plan:
   current_focus:
     - "Frontend Integration with Real Backend"
     - "MSW Deactivation"
+    - "Authentication Integration"
+    - "API Hooks Update"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
