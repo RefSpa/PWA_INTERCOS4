@@ -44,7 +44,7 @@ renderApp()
 showBackendNotification()
 
 // PWA install prompt (simplified)
-window.addEventListener('beforeinstallprompt', (e) => {
+window.addEventListener('beforeinstallprompt', (e: any) => {
   e.preventDefault()
   
   setTimeout(() => {
