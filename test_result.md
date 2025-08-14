@@ -227,28 +227,52 @@ backend:
 
 frontend:
   - task: "Frontend Integration with Real Backend"
-    implemented: false
+    implemented: true
     working: "NA"
     file: "/app/frontend/src/services/api.ts"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Not yet started - frontend still using MSW mocks"
+        comment: "Updated frontend to use real FastAPI backend - modified API service to use REACT_APP_BACKEND_URL, updated auth store with real authentication, removed MSW dependencies"
 
   - task: "MSW Deactivation"
-    implemented: false
+    implemented: true
     working: "NA"
     file: "/app/frontend/src/main.tsx"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "MSW still active, needs to be disabled after backend integration"
+        comment: "MSW completely removed from main.tsx - frontend now connects directly to FastAPI backend"
+
+  - task: "Authentication Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/store/auth.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated auth store to call real backend /api/auth/login endpoint with fallback for demo"
+
+  - task: "API Hooks Update"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/hooks/useRows.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated useRows and useDashboardStats hooks to work with real backend, removed MSW dependencies"
 
 metadata:
   created_by: "main_agent"
