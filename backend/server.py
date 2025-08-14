@@ -127,6 +127,8 @@ def serialize_mongo_doc(doc):
                 continue  # Skip MongoDB _id field
             result[key] = serialize_mongo_doc(value)
         return result
+    if isinstance(doc, datetime):
+        return doc.isoformat()
     if hasattr(doc, '__dict__'):
         return serialize_mongo_doc(doc.__dict__)
     return doc
