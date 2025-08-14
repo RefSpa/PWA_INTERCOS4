@@ -65,10 +65,28 @@ export function useRows(filters?: { periode?: string; entite?: string; status?: 
   const importFile = async (file: File) => {
     try {
       setLoading(true)
+      
+      // Wait for MSW to be ready in development
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔄 Waiting for MSW to be ready for file import...')
+        let attempts = 0
+        while (!window.__MSW_READY__ && attempts < 10) {
+          await new Promise(resolve => setTimeout(resolve, 500))
+          attempts++
+        }
+        
+        if (window.__MSW_READY__) {
+          console.log('✅ MSW ready, proceeding with import')
+        } else {
+          console.warn('⚠️ MSW not ready after 5 seconds, trying anyway')
+        }
+      }
+      
       const response = await rowsApi.import(file)
       await fetchRows() // Refresh data
       return response
     } catch (err) {
+      console.error('Import failed:', err)
       setError(err instanceof Error ? err.message : 'Erreur lors de l\'import')
       throw err
     } finally {
