@@ -159,11 +159,193 @@ async def root():
 @api_router.get("/health")
 async def health_check():
     """Health check endpoint"""
-    return {
-        "status": "healthy",
-        "service": "INTERCOS API",
-        "version": "1.1.0"
-    }
+# Authentication endpoints
+@api_router.post("/auth/login", response_model=Token)
+async def login(credentials: UserLogin):
+    """Login endpoint - returns JWT token"""
+    try:
+        # In a real implementation, validate credentials against database
+        # For demo, accept specific test credentials
+        if credentials.username == "admin" and credentials.password == "password":
+            user_data = {
+                "id": "user_001",
+                "username": "admin", 
+                "email": "admin@intercos.com",
+                "entity_code": credentials.entity or "ENT_001",
+                "role": "admin"
+            }
+            
+            # Log login
+            await log_audit(
+                user_id=user_data["id"],
+                action=AuditAction.LOGIN,
+                description=f"User {credentials.username} logged in",
+                entity_code=user_data["entity_code"]
+            )
+            
+            return Token(
+                access_token=f"fake-jwt-token-{uuid.uuid4()}",
+                token_type="bearer", 
+                expires_in=86400,  # 24 hours
+                user=user_data
+            )
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid credentials"
+            )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Login failed: {str(e)}"
+        )
+
+@api_router.post("/auth/logout")
+async def logout():
+    """Logout endpoint"""
+    return {"message": "Successfully logged out"}
+
+# Dashboard endpoints
+@api_router.get("/dashboard/stats")
+async def get_dashboard_stats(entity: Optional[str] = None, period: Optional[str] = None):
+    """Get dashboard statistics"""
+    try:
+        # Build query filters
+        match_filter = {}
+        if entity:
+            match_filter["entity_code"] = entity
+        if period:
+            match_filter["period_id"] = period
+        
+        # Get operations from declarations and operations collections
+        operations = []
+        async for declaration in db.declarations.find(match_filter):
+            async for operation in db.operations.find({"declaration_id": declaration["id"]}):
+                operation["entity_code"] = declaration["entity_code"]
+                operation["period_id"] = declaration["period_id"]
+                operations.append(operation)
+        
+        # Calculate statistics
+        total_operations = len(operations)
+        reconciled_operations = len([op for op in operations if op.get("is_reconciled", False)])
+        
+        reconciliation_rate = 0
+        if total_operations > 0:
+            reconciliation_rate = int((reconciled_operations / total_operations) * 100)
+        
+        # Calculate pending discrepancies
+        pending_discrepancies = len([
+            op for op in operations 
+            if not op.get("is_reconciled", False)
+        ])
+        
+        # Calculate total amount
+        total_amount = sum(abs(op.get("amount_mad", 0)) for op in operations)
+        
+        return {
+            "reconciliationRate": f"{reconciliation_rate}%",
+            "pendingDiscrepancies": pending_discrepancies,
+            "averageAge": "24 j",
+            "unlocks": 2,
+            "totalAmount": total_amount,
+            "totalRows": total_operations
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to get dashboard stats: {str(e)}"
+        )
+
+@api_router.get("/dashboard/entity-summaries")
+async def get_entity_summaries(period: Optional[str] = None):
+    """Get entity summaries for dashboard"""
+    try:
+        # Get sample entity pairs (in real app, this would be from entities collection)
+        entity_pairs = [
+            ("ENT_001", "ENT_002"),
+            ("ENT_001", "ENT_003"), 
+            ("ENT_002", "ENT_003")
+        ]
+        
+        summaries = []
+        for entity_a, entity_b in entity_pairs:
+            # Calculate discrepancy between entities
+            amount_a = await db.operations.count_documents({
+                "counterpart_code": entity_b
+            })
+            amount_b = await db.operations.count_documents({
+                "counterpart_code": entity_a  
+            })
+            
+            discrepancy = abs(amount_a - amount_b) * 1000  # Mock calculation
+            
+            # Determine status
+            if discrepancy < 100:
+                status = "reconcilie"
+            elif discrepancy < 1000:
+                status = "en-cours"
+            elif discrepancy < 5000:
+                status = "ouvert"
+            else:
+                status = "bloque"
+            
+            summaries.append({
+                "entityA": entity_a,
+                "entityB": entity_b,
+                "discrepancy": discrepancy,
+                "status": status,
+                "lastUpdate": datetime.utcnow().isoformat(),
+                "reconciliationRate": 75 if status == "en-cours" else (90 if status == "reconcilie" else 45)
+            })
+        
+        return summaries
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.get("/dashboard/alerts")
+async def get_alerts(entity: Optional[str] = None):
+    """Get alerts for dashboard"""
+    try:
+        alerts = []
+        
+        # Sample alerts
+        alerts.append({
+            "id": str(uuid.uuid4()),
+            "type": "warning",
+            "title": "Approche cut-off",
+            "message": "Cut-off dans 5 jours pour la période en cours",
+            "timestamp": datetime.utcnow().isoformat(),
+            "entity": entity or "ENT_001"
+        })
+        
+        # Check for high-value operations (mock)
+        high_value_count = await db.operations.count_documents({
+            "amount_mad": {"$gt": 50000}
+        })
+        
+        if high_value_count > 0:
+            alerts.append({
+                "id": str(uuid.uuid4()),
+                "type": "error", 
+                "title": "Écarts critiques",
+                "message": f"{high_value_count} écarts dépassent le seuil critique de 50 000 MAD",
+                "timestamp": datetime.utcnow().isoformat()
+            })
+        
+        return alerts
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 app.add_middleware(
     CORSMiddleware,
