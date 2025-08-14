@@ -590,6 +590,9 @@ async def import_file(
             detail=f"Import failed: {str(e)}"
         )
 
+# Include the API router
+app.include_router(api_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
