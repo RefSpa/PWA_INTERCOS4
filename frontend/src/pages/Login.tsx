@@ -52,7 +52,7 @@ const profiles = [
 ]
 
 export default function Login() {
-  const { role, loginAs } = useAuth()
+  const { role, loginAs, isLoading } = useAuth()
   const [selectedProfile, setSelectedProfile] = useState<Role | null>(null)
   const [selectedEntity, setSelectedEntity] = useState<string>('')
 
@@ -61,9 +61,9 @@ export default function Login() {
     return <Navigate to="/dashboard" replace />
   }
 
-  const handleLogin = () => {
-    if (selectedProfile) {
-      loginAs(selectedProfile, selectedEntity || undefined)
+  const handleLogin = async () => {
+    if (selectedProfile && !isLoading) {
+      await loginAs(selectedProfile, selectedEntity || undefined)
     }
   }
 
