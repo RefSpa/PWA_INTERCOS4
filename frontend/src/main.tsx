@@ -30,11 +30,16 @@ async function startMSW() {
   if (process.env.NODE_ENV === 'development') {
     try {
       console.log('🔧 Starting MSW in background...')
+      
+      // Import MSW with specific config to avoid PWA conflicts
       const { worker } = await import('./mocks/browser')
       
       await worker.start({
         onUnhandledRequest: 'bypass',
-        quiet: false
+        quiet: false,
+        serviceWorker: {
+          url: '/mockServiceWorker.js' // Use existing MSW service worker
+        }
       })
       
       console.log('✅ MSW started successfully - API calls will be intercepted')
@@ -46,7 +51,7 @@ async function startMSW() {
       console.log('  - POST /api/validate')
       console.log('  - POST /api/reconcile')
       console.log('  - GET /api/dashboard/stats')
-      console.log('  - POST /api/import') // <- This should be available
+      console.log('  - POST /api/import ← This endpoint is now active!')
       console.log('  - GET /api/audit')
       
       // Set global flag for MSW readiness
@@ -65,37 +70,39 @@ async function startMSW() {
           animation: slideInLeft 0.5s ease-out;
         ">
           <span>🟢</span>
-          <span>MSW activé - APIs simulées disponibles (y compris /api/import)</span>
+          <span><strong>MSW ACTIVÉ</strong> - /api/import prêt!</span>
         </div>
       `
       
       document.body.appendChild(notification)
       
-      // Auto-hide after 4 seconds  
+      // Auto-hide after 5 seconds  
       setTimeout(() => {
         if (document.getElementById('msw-notification')) {
           notification.remove()
         }
-      }, 4000)
+      }, 5000)
       
     } catch (error) {
-      console.warn('⚠️ MSW startup failed:', error)
+      console.error('❌ MSW startup failed:', error)
       window.__MSW_READY__ = false
       
-      // Show error notification
+      // Show detailed error notification
       const errorNotification = document.createElement('div')
       errorNotification.innerHTML = `
         <div style="
           position: fixed; bottom: 20px; left: 20px; z-index: 9999;
           background: #ef4444; color: white; padding: 12px 16px; border-radius: 8px;
-          font-family: system-ui, sans-serif; font-size: 14px;
+          font-family: system-ui, sans-serif; font-size: 14px; max-width: 400px;
         ">
-          ❌ MSW échec - /api/import non disponible
+          ❌ MSW failed to start<br>
+          <small>/api/import will return 404 errors</small><br>
+          <small>Error: ${error.message || 'Unknown error'}</small>
         </div>
       `
       
       document.body.appendChild(errorNotification)
-      setTimeout(() => errorNotification.remove(), 6000)
+      setTimeout(() => errorNotification.remove(), 8000)
     }
   }
 }
