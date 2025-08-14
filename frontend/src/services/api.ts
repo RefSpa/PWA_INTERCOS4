@@ -1,17 +1,25 @@
 import { ImportRow } from '@/mocks/handlers'
 
-const API_BASE = '/api'
+// Use the backend URL from environment variable
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'
+const API_BASE = `${BACKEND_URL}/api`
+
+console.log('🔗 API Base URL:', API_BASE)
 
 // API client configuration
 const apiClient = {
   get: async (url: string) => {
-    const response = await fetch(`${API_BASE}${url}`)
+    const fullUrl = `${API_BASE}${url}`
+    console.log('📡 GET:', fullUrl)
+    const response = await fetch(fullUrl)
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)
     return response.json()
   },
   
   post: async (url: string, data?: any) => {
-    const response = await fetch(`${API_BASE}${url}`, {
+    const fullUrl = `${API_BASE}${url}`
+    console.log('📡 POST:', fullUrl, data)
+    const response = await fetch(fullUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: data ? JSON.stringify(data) : undefined
@@ -21,7 +29,9 @@ const apiClient = {
   },
   
   delete: async (url: string) => {
-    const response = await fetch(`${API_BASE}${url}`, { method: 'DELETE' })
+    const fullUrl = `${API_BASE}${url}`
+    console.log('📡 DELETE:', fullUrl)
+    const response = await fetch(fullUrl, { method: 'DELETE' })
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)
     return response.json()
   },
