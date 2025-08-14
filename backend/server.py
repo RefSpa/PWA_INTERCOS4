@@ -114,6 +114,23 @@ class AuditLog(BaseModel):
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 # Helper functions
+def serialize_mongo_doc(doc):
+    """Convert MongoDB document to JSON serializable format"""
+    if doc is None:
+        return None
+    if isinstance(doc, list):
+        return [serialize_mongo_doc(item) for item in doc]
+    if isinstance(doc, dict):
+        result = {}
+        for key, value in doc.items():
+            if key == '_id':
+                continue  # Skip MongoDB _id field
+            result[key] = serialize_mongo_doc(value)
+        return result
+    if hasattr(doc, '__dict__'):
+        return serialize_mongo_doc(doc.__dict__)
+    return doc
+
 async def log_audit(user_id: str, action: AuditAction, description: str, entity_code: str = None, metadata: Dict = None):
     """Log audit trail"""
     audit_log = AuditLog(
