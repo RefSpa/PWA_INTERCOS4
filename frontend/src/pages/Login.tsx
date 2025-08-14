@@ -182,7 +182,7 @@ export default function Login() {
           <Button 
             size="lg"
             onClick={handleLogin}
-            disabled={!selectedProfile || (selectedProfile === 'filiale' && !selectedEntity)}
+            disabled={!selectedProfile}
             className="px-8 py-3 text-lg flex items-center gap-3 mx-auto"
           >
             <User className="h-5 w-5" />
