@@ -32,6 +32,9 @@ async function startMSW() {
       
       console.log('✅ MSW started successfully - API calls will be intercepted')
       
+      // Set global flag for MSW readiness
+      window.__MSW_READY__ = true
+      
       // Show MSW activation notification
       const notification = document.createElement('div')
       notification.innerHTML = `
@@ -60,6 +63,7 @@ async function startMSW() {
       
     } catch (error) {
       console.warn('⚠️ MSW startup failed:', error)
+      window.__MSW_READY__ = false
       
       // Show error notification
       const errorNotification = document.createElement('div')
@@ -69,7 +73,7 @@ async function startMSW() {
           background: #f59e0b; color: white; padding: 12px 16px; border-radius: 8px;
           font-family: system-ui, sans-serif; font-size: 14px;
         ">
-          ⚠️ MSW non disponible - APIs non simulées
+          ⚠️ MSW non disponible - Données de démonstration utilisées
         </div>
       `
       
