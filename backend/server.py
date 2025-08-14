@@ -347,6 +347,249 @@ async def get_alerts(entity: Optional[str] = None):
             detail=str(e)
         )
 
+# Operations/Rows endpoints  
+@api_router.get("/rows")
+async def get_rows(
+    periode: Optional[str] = None,
+    entite: Optional[str] = None, 
+    status: Optional[str] = None
+):
+    """Get rows/operations with filters"""
+    try:
+        # Build query for declarations
+        decl_filter = {}
+        if periode:
+            decl_filter["period_id"] = periode
+        if entite:
+            decl_filter["entity_code"] = entite
+        if status:
+            decl_filter["status"] = status
+        
+        # Get operations with declaration info
+        data = []
+        async for declaration in db.declarations.find(decl_filter):
+            async for operation in db.operations.find({"declaration_id": declaration["id"]}):
+                data.append({
+                    "id": operation["id"],
+                    "entite": declaration["entity_code"],
+                    "contrepartie": operation["counterpart_code"],
+                    "periode": declaration["period_id"],
+                    "reference": operation["reference"],
+                    "nature": operation["flow_nature"],
+                    "compteLocal": operation["local_account"],
+                    "compteGroupe": operation["group_account"],
+                    "date": operation["document_date"],
+                    "devise": operation.get("currency", "MAD"),
+                    "taux": operation.get("exchange_rate", 1.0),
+                    "montantLocal": operation["amount_local"],
+                    "montantMAD": operation["amount_mad"],
+                    "commentaire": operation.get("comment", ""),
+                    "status": declaration["status"],
+                    "submittedAt": declaration.get("submitted_at"),
+                    "validatedAt": declaration.get("validated_at"),
+                    "validationErrors": operation.get("validation_errors", [])
+                })
+        
+        return {
+            "data": data,
+            "meta": {
+                "total": len(data),
+                "page": 1,
+                "limit": 50
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.post("/rows")
+async def create_or_update_row(row_data: Dict[str, Any]):
+    """Create or update a row/operation"""
+    try:
+        # Validate the row data
+        errors = await validate_operation_row(row_data)
+        
+        # Update validation errors in the row
+        row_data["validation_errors"] = errors
+        row_data["updated_at"] = datetime.utcnow()
+        
+        if "id" in row_data and row_data["id"]:
+            # Update existing operation
+            result = await db.operations.update_one(
+                {"id": row_data["id"]},
+                {"$set": row_data}
+            )
+            success = result.modified_count > 0
+        else:
+            # Create new operation (need declaration_id)
+            if not row_data.get("declaration_id"):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="declaration_id is required for new operations"
+                )
+            
+            row_data["id"] = str(uuid.uuid4())
+            row_data["created_at"] = datetime.utcnow()
+            result = await db.operations.insert_one(row_data)
+            success = result.inserted_id is not None
+        
+        return {
+            "success": success,
+            "data": row_data
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.delete("/rows/{row_id}")
+async def delete_row(row_id: str):
+    """Delete a row/operation"""
+    try:
+        result = await db.operations.delete_one({"id": row_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Operation not found")
+        
+        return {"success": True}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.post("/import")
+async def import_file(
+    file: UploadFile = File(...),
+    entity: str = Form(...),
+    period: str = Form(...)
+):
+    """Import Excel/CSV file"""
+    try:
+        # Check file extension
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in ['.xlsx', '.xls', '.csv']:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Unsupported file format. Use .xlsx, .xls, or .csv"
+            )
+        
+        # Read file content
+        content = await file.read()
+        
+        # Parse file based on extension
+        if file_ext == '.csv':
+            df = pd.read_csv(io.BytesIO(content))
+        else:
+            df = pd.read_excel(io.BytesIO(content))
+        
+        # Validate required columns (adapt based on your Excel structure)
+        required_columns = ['contrepartie', 'reference', 'nature', 'compteLocal', 'compteGroupe', 'date', 'montantLocal']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        if missing_columns:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Missing required columns: {', '.join(missing_columns)}"
+            )
+        
+        # Get or create declaration
+        declaration = await db.declarations.find_one({
+            "entity_code": entity,
+            "period_id": period
+        })
+        
+        if not declaration:
+            declaration = Declaration(
+                entity_code=entity,
+                period_id=period,
+                status=DeclarationStatus.DRAFT
+            ).dict()
+            result = await db.declarations.insert_one(declaration)
+            declaration["_id"] = result.inserted_id
+        
+        # Process rows
+        operations_created = 0
+        operations_with_errors = 0
+        
+        for index, row in df.iterrows():
+            try:
+                # Convert row to dict and clean data
+                row_data = row.to_dict()
+                
+                # Create operation
+                operation = Operation(
+                    declaration_id=declaration["id"],
+                    counterpart_code=str(row_data.get('contrepartie', '')),
+                    reference=str(row_data.get('reference', '')),
+                    flow_nature=str(row_data.get('nature', '')),
+                    local_account=str(row_data.get('compteLocal', '')),
+                    group_account=str(row_data.get('compteGroupe', '')),
+                    document_date=pd.to_datetime(row_data.get('date')),
+                    currency=str(row_data.get('devise', 'MAD')),
+                    exchange_rate=float(row_data.get('taux', 1.0)),
+                    amount_local=float(row_data.get('montantLocal', 0)),
+                    amount_mad=float(row_data.get('montantMAD', row_data.get('montantLocal', 0))),
+                    comment=str(row_data.get('commentaire', ''))
+                ).dict()
+                
+                # Validate operation
+                operation["validation_errors"] = await validate_operation_row(row_data)
+                if operation["validation_errors"]:
+                    operations_with_errors += 1
+                
+                # Insert operation
+                await db.operations.insert_one(operation)
+                operations_created += 1
+                
+            except Exception as row_error:
+                operations_with_errors += 1
+                # Create operation with error
+                error_operation = {
+                    "id": str(uuid.uuid4()),
+                    "declaration_id": declaration["id"],
+                    "validation_errors": [f"Row {index + 1}: {str(row_error)}"],
+                    "raw_data": row_data,
+                    "created_at": datetime.utcnow(),
+                    "updated_at": datetime.utcnow()
+                }
+                await db.operations.insert_one(error_operation)
+        
+        # Log import
+        await log_audit(
+            user_id="system",
+            action=AuditAction.IMPORT_FILE,
+            description=f"Imported {operations_created} operations from {file.filename}",
+            entity_code=entity,
+            metadata={
+                "filename": file.filename,
+                "operations_created": operations_created,
+                "operations_with_errors": operations_with_errors
+            }
+        )
+        
+        return {
+            "success": True,
+            "message": f"File imported successfully",
+            "stats": {
+                "total_rows": len(df),
+                "operations_created": operations_created,
+                "operations_with_errors": operations_with_errors
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Import failed: {str(e)}"
+        )
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
