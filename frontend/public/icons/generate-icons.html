@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generate PWA Icons</title>
+</head>
+<body>
+    <canvas id="canvas" width="512" height="512"></canvas>
+    <script>
+        // Generate a simple icon using Canvas
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Create gradient background
+        const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+        gradient.addColorStop(0, '#3b82f6');
+        gradient.addColorStop(1, '#8b5cf6');
+        
+        // Fill background
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 512, 512);
+        
+        // Add border radius effect
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 64);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        
+        // Add building icon
+        ctx.fillStyle = 'white';
+        ctx.fillRect(150, 120, 80, 120);
+        ctx.fillRect(280, 140, 80, 100);
+        ctx.fillRect(200, 160, 60, 80);
+        
+        // Add windows
+        ctx.fillStyle = '#3b82f6';
+        for(let i = 0; i < 3; i++) {
+            for(let j = 0; j < 4; j++) {
+                ctx.fillRect(160 + i*20, 140 + j*20, 8, 12);
+            }
+        }
+        
+        // Add text
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 48px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('IC', 256, 320);
+        
+        // Convert to different sizes and download
+        const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+        
+        sizes.forEach(size => {
+            const smallCanvas = document.createElement('canvas');
+            smallCanvas.width = size;
+            smallCanvas.height = size;
+            const smallCtx = smallCanvas.getContext('2d');
+            smallCtx.drawImage(canvas, 0, 0, size, size);
+            
+            const link = document.createElement('a');
+            link.download = `icon-${size}x${size}.png`;
+            link.href = smallCanvas.toDataURL();
+            link.click();
+        });
+    </script>
+</body>
+</html>
