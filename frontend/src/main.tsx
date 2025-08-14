@@ -4,6 +4,13 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 
+// Global MSW ready flag
+declare global {
+  interface Window {
+    __MSW_READY__?: boolean
+  }
+}
+
 console.log('🚀 INTERCOS PWA starting...')
 
 // Initialize React app immediately
