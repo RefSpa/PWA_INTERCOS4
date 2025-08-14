@@ -27,12 +27,25 @@ const apiClient = {
   },
   
   upload: async (url: string, formData: FormData) => {
-    const response = await fetch(`${API_BASE}${url}`, {
+    const fullUrl = `${API_BASE}${url}`
+    console.log(`📤 Uploading to: ${fullUrl}`)
+    
+    const response = await fetch(fullUrl, {
       method: 'POST',
       body: formData
     })
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)
-    return response.json()
+    
+    console.log(`📥 Upload response status: ${response.status}`)
+    
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error(`❌ Upload failed: ${response.status} - ${errorText}`)
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    
+    const result = await response.json()
+    console.log('✅ Upload successful:', result)
+    return result
   }
 }
 
