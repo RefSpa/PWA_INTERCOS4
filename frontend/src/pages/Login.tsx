@@ -182,11 +182,11 @@ export default function Login() {
           <Button 
             size="lg"
             onClick={handleLogin}
-            disabled={!selectedProfile}
+            disabled={!selectedProfile || isLoading}
             className="px-8 py-3 text-lg flex items-center gap-3 mx-auto"
           >
             <User className="h-5 w-5" />
-            Accéder à l'application
+            {isLoading ? 'Connexion...' : 'Accéder à l\'application'}
             <ArrowRight className="h-5 w-5" />
           </Button>
 
