@@ -4,10 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 
-// Production-ready MSW integration
-console.log('🚀 INTERCOS PWA loading...')
+console.log('🚀 INTERCOS PWA starting...')
 
-// Initialize React app
+// Initialize React app immediately
 function renderApp() {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
@@ -16,99 +15,37 @@ function renderApp() {
       </BrowserRouter>
     </React.StrictMode>
   )
-  console.log('✅ INTERCOS PWA ready!')
+  console.log('✅ INTERCOS PWA rendered successfully!')
 }
 
-// Enable MSW conditionally
-async function enableMocking() {
-  // Auto-enable MSW in development mode
+// Start MSW after app renders (non-blocking)
+async function startMSW() {
   if (process.env.NODE_ENV === 'development') {
-    console.log('🔧 Activating MSW for API simulation...')
-    
     try {
+      console.log('🔧 Starting MSW in background...')
       const { worker } = await import('./mocks/browser')
       await worker.start({
         onUnhandledRequest: 'bypass',
         quiet: false
       })
-      console.log('✅ MSW activated successfully - All API calls will be intercepted')
+      console.log('✅ MSW started successfully - API calls will be intercepted')
     } catch (error) {
-      console.warn('⚠️ MSW failed to start:', error)
-      console.log('🔄 Continuing without MSW...')
+      console.warn('⚠️ MSW startup failed:', error)
     }
   }
 }
 
-// Start the application
-enableMocking().then(renderApp).catch((error) => {
-  console.error('❌ Critical error:', error)
-  renderApp() // Render app anyway
-})
+// Render app immediately, start MSW in background
+renderApp()
+startMSW()
 
-// PWA installation prompt
-let deferredPrompt: any
-
+// PWA install prompt (simplified)
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
-  deferredPrompt = e
   
-  // Show install notification after 5 seconds
   setTimeout(() => {
-    if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches) {
-      const installBanner = document.createElement('div')
-      installBanner.innerHTML = `
-        <div id="pwa-install" style="
-          position: fixed; top: 20px; right: 20px; z-index: 9999;
-          background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-          color: white; padding: 16px 20px; border-radius: 12px;
-          box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-          font-family: system-ui, sans-serif; font-size: 14px;
-          cursor: pointer; display: flex; align-items: center; gap: 12px;
-          max-width: 320px; animation: slideIn 0.5s ease-out;
-        ">
-          <span style="font-size: 20px;">📱</span>
-          <div>
-            <div style="font-weight: 600; margin-bottom: 4px;">Installer INTERCOS</div>
-            <div style="opacity: 0.9; font-size: 12px;">Application PWA disponible</div>
-          </div>
-          <button onclick="this.parentElement.parentElement.remove()" style="
-            background: rgba(255,255,255,0.2); border: none; color: white;
-            width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
-            font-size: 16px; display: flex; align-items: center; justify-content: center;
-          ">×</button>
-        </div>
-      `
-      
-      installBanner.onclick = async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt()
-          const { outcome } = await deferredPrompt.userChoice
-          if (outcome === 'accepted') {
-            console.log('🎉 PWA installation accepted')
-          }
-          deferredPrompt = null
-          installBanner.remove()
-        }
-      }
-      
-      document.body.appendChild(installBanner)
-      
-      // Auto-hide after 15 seconds
-      setTimeout(() => {
-        if (document.getElementById('pwa-install')) {
-          installBanner.remove()
-        }
-      }, 15000)
+    if (confirm('📱 Installer INTERCOS comme application native ?')) {
+      e.prompt()
     }
-  }, 5000)
+  }, 10000) // Show after 10 seconds
 })
-
-// Add slide-in animation
-const style = document.createElement('style')
-style.textContent = `
-  @keyframes slideIn {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-  }
-`
-document.head.appendChild(style)
