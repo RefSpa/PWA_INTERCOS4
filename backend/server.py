@@ -456,7 +456,7 @@ async def create_or_update_row(row_data: Dict[str, Any]):
         
         return {
             "success": success,
-            "data": row_data
+            "data": serialize_mongo_doc(row_data)
         }
         
     except Exception as e:
