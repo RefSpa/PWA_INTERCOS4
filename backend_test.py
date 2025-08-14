@@ -3,7 +3,7 @@ import sys
 from datetime import datetime
 
 class SimpleAPITester:
-    def __init__(self, base_url="https://65d9a5b1-73e5-469a-b448-29507ef46d96.preview.emergentagent.com"):
+    def __init__(self, base_url="https://intragroup-app.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
