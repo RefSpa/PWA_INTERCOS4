@@ -1,28 +1,34 @@
 import { useState, useEffect } from 'react'
 import { rowsApi, dashboardApi } from '@/services/api'
 import { ImportRow } from '@/mocks/handlers'
+import { useAuth } from '@/store/auth'
 
 export function useRows(filters?: { periode?: string; entite?: string; status?: string }) {
   const [rows, setRows] = useState<ImportRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const { entity: userEntity, period: userPeriod } = useAuth()
 
   const fetchRows = async () => {
     try {
       setLoading(true)
       setError(null)
       
-      // Wait for MSW in development
-      if (process.env.NODE_ENV === 'development') {
-        await new Promise(resolve => setTimeout(resolve, 500))
+      // Use user's entity and period as defaults
+      const effectiveFilters = {
+        ...filters,
+        entite: filters?.entite || userEntity || 'ENT_001',
+        periode: filters?.periode || userPeriod || '2024-01'
       }
       
-      const response = await rowsApi.getAll(filters)
+      console.log('🔍 Fetching rows with filters:', effectiveFilters)
+      const response = await rowsApi.getAll(effectiveFilters)
       setRows(response.data || [])
+      console.log(`✅ Loaded ${response.data?.length || 0} rows`)
     } catch (err) {
-      console.warn('Rows API failed, using empty data:', err)
-      setRows([]) // Use empty array instead of showing error
-      setError(null) // Don't show error UI
+      console.error('❌ Rows API failed:', err)
+      setError(err instanceof Error ? err.message : 'Erreur lors du chargement des données')
+      setRows([]) // Use empty array on error
     } finally {
       setLoading(false)
     }
@@ -30,7 +36,7 @@ export function useRows(filters?: { periode?: string; entite?: string; status?: 
 
   useEffect(() => {
     fetchRows()
-  }, [filters?.periode, filters?.entite, filters?.status])
+  }, [filters?.periode, filters?.entite, filters?.status, userEntity, userPeriod])
 
   const createRow = async (row: Partial<ImportRow>) => {
     try {
@@ -66,27 +72,18 @@ export function useRows(filters?: { periode?: string; entite?: string; status?: 
     try {
       setLoading(true)
       
-      // Wait for MSW to be ready in development
-      if (process.env.NODE_ENV === 'development') {
-        console.log('🔄 Waiting for MSW to be ready for file import...')
-        let attempts = 0
-        while (!window.__MSW_READY__ && attempts < 10) {
-          await new Promise(resolve => setTimeout(resolve, 500))
-          attempts++
-        }
-        
-        if (window.__MSW_READY__) {
-          console.log('✅ MSW ready, proceeding with import')
-        } else {
-          console.warn('⚠️ MSW not ready after 5 seconds, trying anyway')
-        }
-      }
+      // Use user's entity and period for import
+      const entity = userEntity || 'ENT_001'
+      const period = userPeriod || '2024-01'
       
-      const response = await rowsApi.import(file)
+      console.log(`📤 Importing file for entity: ${entity}, period: ${period}`)
+      const response = await rowsApi.import(file, entity, period)
+      
+      console.log('✅ Import successful:', response)
       await fetchRows() // Refresh data
       return response
     } catch (err) {
-      console.error('Import failed:', err)
+      console.error('❌ Import failed:', err)
       setError(err instanceof Error ? err.message : 'Erreur lors de l\'import')
       throw err
     } finally {
@@ -110,6 +107,7 @@ export function useDashboardStats(entity?: string, period?: string) {
   const [stats, setStats] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const { entity: userEntity, period: userPeriod } = useAuth()
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -117,34 +115,36 @@ export function useDashboardStats(entity?: string, period?: string) {
         setLoading(true)
         setError(null)
         
-        // Wait a bit for MSW to be ready in development
-        if (process.env.NODE_ENV === 'development') {
-          await new Promise(resolve => setTimeout(resolve, 1000))
-        }
+        // Use user's entity and period as defaults
+        const effectiveEntity = entity || userEntity || 'ENT_001'
+        const effectivePeriod = period || userPeriod || '2024-01'
         
-        const response = await dashboardApi.getStats(entity, period)
+        console.log(`📊 Fetching dashboard stats for entity: ${effectiveEntity}, period: ${effectivePeriod}`)
+        const response = await dashboardApi.getStats(effectiveEntity, effectivePeriod)
         setStats(response)
+        console.log('✅ Dashboard stats loaded:', response)
       } catch (err) {
-        console.warn('Dashboard stats API failed, using fallback data:', err)
+        console.error('❌ Dashboard stats API failed:', err)
+        
+        // Show error but also provide fallback data
+        setError(err instanceof Error ? err.message : 'Erreur lors du chargement des statistiques')
         
         // Fallback data if API fails
         setStats({
-          reconciliationRate: '78%',
-          pendingDiscrepancies: 12,
-          averageAge: '24 j',
-          unlocks: 2,
-          totalAmount: 45680000,
-          totalRows: 1245
+          reconciliationRate: '0%',
+          pendingDiscrepancies: 0,
+          averageAge: '0 j',
+          unlocks: 0,
+          totalAmount: 0,
+          totalRows: 0
         })
-        
-        setError(null) // Don't show error, use fallback
       } finally {
         setLoading(false)
       }
     }
 
     fetchStats()
-  }, [entity, period])
+  }, [entity, period, userEntity, userPeriod])
 
   return { stats, loading, error }
 }
