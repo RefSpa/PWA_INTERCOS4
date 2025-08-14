@@ -159,6 +159,7 @@ async def root():
 @api_router.get("/health")
 async def health_check():
     """Health check endpoint"""
+    return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
 # Authentication endpoints
 @api_router.post("/auth/login", response_model=Token)
 async def login(credentials: UserLogin):
