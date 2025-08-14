@@ -590,6 +590,310 @@ async def import_file(
             detail=f"Import failed: {str(e)}"
         )
 
+# Submission and validation endpoints
+@api_router.post("/submit")
+async def submit_declaration(submission_data: Dict[str, Any]):
+    """Submit declaration"""
+    entity = submission_data.get("entity")
+    period = submission_data.get("period")
+    
+    if not entity or not period:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Entity and period are required"
+        )
+    
+    try:
+        declaration = await db.declarations.find_one({
+            "entity_code": entity,
+            "period_id": period
+        })
+        
+        if not declaration:
+            raise HTTPException(status_code=404, detail="Declaration not found")
+        
+        # Check if can submit (no errors in operations)
+        operations_with_errors = await db.operations.count_documents({
+            "declaration_id": declaration["id"],
+            "validation_errors": {"$ne": []}
+        })
+        
+        if operations_with_errors > 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot submit declaration with {operations_with_errors} operations containing errors"
+            )
+        
+        # Update declaration status
+        submitted_at = datetime.utcnow()
+        await db.declarations.update_one(
+            {"id": declaration["id"]},
+            {
+                "$set": {
+                    "status": DeclarationStatus.SUBMITTED,
+                    "submitted_at": submitted_at,
+                    "updated_at": submitted_at
+                }
+            }
+        )
+        
+        # Log submission
+        await log_audit(
+            user_id="system",
+            action=AuditAction.SUBMIT_DECLARATION,
+            description=f"Declaration submitted for {entity} - {period}",
+            entity_code=entity
+        )
+        
+        return {
+            "success": True,
+            "data": {
+                "entityPeriod": f"{entity}:{period}",
+                "submittedAt": submitted_at.isoformat(),
+                "validated": False,
+                "status": DeclarationStatus.SUBMITTED
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.post("/validate")
+async def validate_declaration(validation_data: Dict[str, Any]):
+    """Validate declaration"""
+    entity = validation_data.get("entity")
+    period = validation_data.get("period")
+    
+    try:
+        declaration = await db.declarations.find_one({
+            "entity_code": entity,
+            "period_id": period
+        })
+        
+        if not declaration:
+            raise HTTPException(status_code=404, detail="Declaration not found")
+        
+        if declaration["status"] != DeclarationStatus.SUBMITTED:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot validate declaration in status {declaration['status']}"
+            )
+        
+        # Update declaration status
+        validated_at = datetime.utcnow()
+        await db.declarations.update_one(
+            {"id": declaration["id"]},
+            {
+                "$set": {
+                    "status": DeclarationStatus.READY,
+                    "validated_at": validated_at,
+                    "updated_at": validated_at
+                }
+            }
+        )
+        
+        # Log validation
+        await log_audit(
+            user_id="system",
+            action=AuditAction.VALIDATE_DECLARATION,
+            description=f"Declaration validated for {entity} - {period}",
+            entity_code=entity
+        )
+        
+        return {
+            "success": True,
+            "data": {
+                "entityPeriod": f"{entity}:{period}",
+                "submittedAt": declaration.get("submitted_at"),
+                "validated": True,
+                "status": DeclarationStatus.READY
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.get("/submissions/{entity}/{period}")
+async def get_submission_status(entity: str, period: str):
+    """Get submission status for entity/period"""
+    declaration = await db.declarations.find_one({
+        "entity_code": entity,
+        "period_id": period
+    })
+    
+    if not declaration:
+        return {
+            "submitted": False,
+            "validated": False,
+            "status": "brouillon"
+        }
+    
+    return {
+        "submitted": declaration["status"] != DeclarationStatus.DRAFT,
+        "validated": declaration["status"] in [
+            DeclarationStatus.RECONCILING,
+            DeclarationStatus.READY,
+            DeclarationStatus.FINAL
+        ],
+        "status": declaration["status"]
+    }
+
+# Reconciliation endpoints
+@api_router.post("/reconcile") 
+async def reconcile_entities(reconciliation_data: Dict[str, Any]):
+    """Reconcile two entities"""
+    entity_a = reconciliation_data.get("entityA")
+    entity_b = reconciliation_data.get("entityB")
+    period = reconciliation_data.get("period")
+    
+    if not all([entity_a, entity_b, period]):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="entityA, entityB, and period are required"
+        )
+    
+    try:
+        # Get operations from both entities
+        ops_a = []
+        decl_a = await db.declarations.find_one({"entity_code": entity_a, "period_id": period})
+        if decl_a:
+            async for op in db.operations.find({"declaration_id": decl_a["id"], "counterpart_code": entity_b}):
+                ops_a.append(op)
+        
+        ops_b = []
+        decl_b = await db.declarations.find_one({"entity_code": entity_b, "period_id": period})
+        if decl_b:
+            async for op in db.operations.find({"declaration_id": decl_b["id"], "counterpart_code": entity_a}):
+                ops_b.append(op)
+        
+        # Simple matching logic (can be enhanced)
+        matches = []
+        unmatched_a = ops_a.copy()
+        unmatched_b = ops_b.copy()
+        
+        for op_a in ops_a:
+            for op_b in ops_b:
+                # Match based on reference and amount
+                if (op_a["reference"] == op_b["reference"] and 
+                    abs(op_a["amount_mad"] + op_b["amount_mad"]) < 1):  # 1 MAD tolerance
+                    matches.append({
+                        "a": op_a,
+                        "b": op_b,
+                        "status": "matched",
+                        "comment": "Auto-matched by reference and amount"
+                    })
+                    if op_a in unmatched_a:
+                        unmatched_a.remove(op_a)
+                    if op_b in unmatched_b:
+                        unmatched_b.remove(op_b)
+                    break
+        
+        # Calculate summary
+        total_a = sum(op["amount_mad"] for op in ops_a)
+        total_b = sum(op["amount_mad"] for op in ops_b)
+        matched_amount = sum(match["a"]["amount_mad"] for match in matches)
+        
+        return {
+            "matches": matches,
+            "unmatchedA": unmatched_a,
+            "unmatchedB": unmatched_b,
+            "summary": {
+                "totalA": total_a,
+                "totalB": total_b,
+                "matched": matched_amount,
+                "unmatchedA": len(unmatched_a),
+                "unmatchedB": len(unmatched_b)
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Reconciliation failed: {str(e)}"
+        )
+
+# Audit endpoints
+@api_router.get("/audit")
+async def get_audit_logs(
+    entity: Optional[str] = Query(None),
+    period: Optional[str] = Query(None),
+    user_id: Optional[str] = Query(None),
+    action: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100)
+):
+    """Get audit logs with filters and pagination"""
+    try:
+        # Build query filter
+        query_filter = {}
+        if entity:
+            query_filter["entity_code"] = entity
+        if user_id:
+            query_filter["user_id"] = user_id
+        if action:
+            query_filter["action"] = action
+        
+        # Get total count
+        total = await db.audit_logs.count_documents(query_filter)
+        
+        # Get paginated logs
+        skip = (page - 1) * limit
+        logs = await db.audit_logs.find(query_filter).sort("timestamp", -1).skip(skip).limit(limit).to_list(length=limit)
+        
+        # Format for frontend
+        data = []
+        for log in logs:
+            data.append({
+                "id": log["id"],
+                "userId": log["user_id"],
+                "action": log["action"],
+                "timestamp": log["timestamp"].isoformat() if isinstance(log["timestamp"], datetime) else log["timestamp"],
+                "entityId": log.get("entity_code"),
+                "details": {
+                    "resource_type": log.get("resource_type"),
+                    "resource_id": log.get("resource_id"),
+                    "description": log["description"],
+                    "metadata": log.get("metadata", {})
+                }
+            })
+        
+        total_pages = (total + limit - 1) // limit
+        
+        return {
+            "data": data,
+            "meta": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "totalPages": total_pages
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to get audit logs: {str(e)}"
+        )
+
+# Legacy endpoints for compatibility
+@api_router.post("/status", response_model=StatusCheck)
+async def create_status_check(input: StatusCheckCreate):
+    status_dict = input.dict()
+    status_obj = StatusCheck(**status_dict)
+    await db.status_checks.insert_one(status_obj.dict())
+    return status_obj
+
+@api_router.get("/status", response_model=List[StatusCheck])
+async def get_status_checks():
+    status_checks = await db.status_checks.find().to_list(1000)
+    return [StatusCheck(**status_check) for status_check in status_checks]
+
 # Include the API router
 app.include_router(api_router)
 
