@@ -38,6 +38,16 @@ async function startMSW() {
       })
       
       console.log('✅ MSW started successfully - API calls will be intercepted')
+      console.log('📋 Available API endpoints:')
+      console.log('  - GET /api/rows')
+      console.log('  - POST /api/rows') 
+      console.log('  - DELETE /api/rows/:id')
+      console.log('  - POST /api/submit')
+      console.log('  - POST /api/validate')
+      console.log('  - POST /api/reconcile')
+      console.log('  - GET /api/dashboard/stats')
+      console.log('  - POST /api/import') // <- This should be available
+      console.log('  - GET /api/audit')
       
       // Set global flag for MSW readiness
       window.__MSW_READY__ = true
@@ -55,18 +65,18 @@ async function startMSW() {
           animation: slideInLeft 0.5s ease-out;
         ">
           <span>🟢</span>
-          <span>MSW activé - APIs simulées disponibles</span>
+          <span>MSW activé - APIs simulées disponibles (y compris /api/import)</span>
         </div>
       `
       
       document.body.appendChild(notification)
       
-      // Auto-hide after 3 seconds
+      // Auto-hide after 4 seconds  
       setTimeout(() => {
         if (document.getElementById('msw-notification')) {
           notification.remove()
         }
-      }, 3000)
+      }, 4000)
       
     } catch (error) {
       console.warn('⚠️ MSW startup failed:', error)
@@ -77,15 +87,15 @@ async function startMSW() {
       errorNotification.innerHTML = `
         <div style="
           position: fixed; bottom: 20px; left: 20px; z-index: 9999;
-          background: #f59e0b; color: white; padding: 12px 16px; border-radius: 8px;
+          background: #ef4444; color: white; padding: 12px 16px; border-radius: 8px;
           font-family: system-ui, sans-serif; font-size: 14px;
         ">
-          ⚠️ MSW non disponible - Données de démonstration utilisées
+          ❌ MSW échec - /api/import non disponible
         </div>
       `
       
       document.body.appendChild(errorNotification)
-      setTimeout(() => errorNotification.remove(), 5000)
+      setTimeout(() => errorNotification.remove(), 6000)
     }
   }
 }
