@@ -114,7 +114,7 @@ class AuditLog(Base):
     resource_type = Column(String(50))
     resource_id = Column(String(50))
     description = Column(Text)
-    metadata = Column(Text)  # JSON string
+    metadata_json = Column(Text)  # JSON string - renamed to avoid conflict
     timestamp = Column(DateTime, default=func.now())
 
 # Users table for authentication
