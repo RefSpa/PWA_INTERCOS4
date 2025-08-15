@@ -168,8 +168,14 @@ sqlcmd -S localhost -U sa -P YourPassword123! -i backend/create_database.sql
 #### Backend (.env)
 ```bash
 # /backend/.env
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=intercos_prod
+
+# Production SQL Server
+DATABASE_URL=mssql+pyodbc://sa:YourPassword123!@localhost:1433/IntercosBD?driver=ODBC+Driver+17+for+SQL+Server
+
+# Alternative SQLite pour développement  
+# DATABASE_URL=sqlite:///./intercos.db
+
+DB_NAME=IntercosBD
 CORS_ORIGINS=http://localhost:3000,http://localhost:5173
 SECRET_KEY=your-super-secret-key-change-in-production
 ACCESS_TOKEN_EXPIRE_MINUTES=1440
