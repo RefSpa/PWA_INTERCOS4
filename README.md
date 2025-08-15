@@ -118,28 +118,47 @@ yarn install
 
 ### 3. Configuration de la base de données
 
-#### Installation MongoDB
+#### Installation SQL Server
 
-**Ubuntu/Debian:**
+**SQL Server sur Windows:**
+1. Télécharger SQL Server Express depuis [Microsoft](https://www.microsoft.com/sql-server/sql-server-downloads)
+2. Installer avec authentification mixte
+3. Noter le mot de passe SA
+
+**SQL Server sur Linux (Ubuntu):**
 ```bash
-sudo apt-get install mongodb
-sudo systemctl start mongodb
-sudo systemctl enable mongodb
+# Ajouter le repository Microsoft
+curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
+sudo add-apt-repository "$(curl -fsSL https://packages.microsoft.com/config/ubuntu/20.04/mssql-server-2019.list)"
+
+# Installer SQL Server
+sudo apt-get update
+sudo apt-get install -y mssql-server
+
+# Configurer SQL Server
+sudo /opt/mssql/bin/mssql-conf setup
+
+# Installer les outils SQL Server
+sudo apt-get install -y mssql-tools unixodbc-dev
 ```
 
-**macOS (avec Homebrew):**
+**Docker SQL Server:**
 ```bash
-brew tap mongodb/brew
-brew install mongodb-community
-brew services start mongodb-community
+docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=YourPassword123!" \
+   -p 1433:1433 --name sql-server \
+   -d mcr.microsoft.com/mssql/server:2022-latest
 ```
 
-**Windows:**
-Télécharger depuis [MongoDB Download Center](https://www.mongodb.com/try/download/community)
-
-#### Vérification de la connexion
+#### Création de la base de données
 ```bash
-mongosh --host localhost:27017
+# Exécuter le script de création
+sqlcmd -S localhost -U sa -P YourPassword123! -i backend/create_database.sql
+```
+
+#### Alternative SQLite (développement)
+```bash
+# Aucune installation requise, SQLite est inclus avec Python
+# La base sera créée automatiquement au premier démarrage
 ```
 
 ## ⚙️ Configuration
