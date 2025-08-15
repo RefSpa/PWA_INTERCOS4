@@ -37,8 +37,8 @@ INTERCOS est une application moderne de réconciliation intragroupe développée
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
 │   Frontend      │◄──►│    Backend      │◄──►│   Database      │
-│   React PWA     │    │   FastAPI       │    │   MongoDB       │
-│   Port 3000     │    │   Port 8001     │    │   Port 27017    │
+│   React PWA     │    │   FastAPI       │    │  SQL Server     │  
+│   Port 3000     │    │   Port 8001     │    │   Port 1433     │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
