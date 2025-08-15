@@ -437,6 +437,478 @@ async def get_rows(
             detail=str(e)
         )
 
+@api_router.post("/rows")
+async def create_or_update_row(row_data: Dict[str, Any], db: Session = Depends(get_db)):
+    """Create or update a row/operation"""
+    try:
+        # Validate the row data
+        errors = validate_operation_row(row_data)
+        
+        if "id" in row_data and row_data["id"]:
+            # Update existing operation
+            operation = db.query(Operation).filter(Operation.id == row_data["id"]).first()
+            if not operation:
+                raise HTTPException(status_code=404, detail="Operation not found")
+            
+            # Update fields
+            for key, value in row_data.items():
+                if hasattr(operation, key) and key != "id":
+                    setattr(operation, key, value)
+            
+            db.commit()
+            db.refresh(operation)
+        else:
+            # Create new operation
+            if not row_data.get("declaration_id"):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="declaration_id is required for new operations"
+                )
+            
+            operation_data = {
+                "declaration_id": row_data["declaration_id"],
+                "counterpart_code": row_data.get("contrepartie"),
+                "reference": row_data.get("reference"),
+                "flow_nature": row_data.get("nature"),
+                "local_account": row_data.get("compteLocal"),
+                "group_account": row_data.get("compteGroupe"),
+                "document_date": datetime.fromisoformat(row_data.get("date")).date() if row_data.get("date") else None,
+                "amount_local": row_data.get("montantLocal"),
+                "currency": row_data.get("devise", "MAD"),
+                "exchange_rate": row_data.get("taux", 1.0),
+                "amount_mad": row_data.get("montantMAD", row_data.get("montantLocal")),
+                "comment": row_data.get("commentaire")
+            }
+            
+            operation = Operation(**operation_data)
+            db.add(operation)
+            db.commit()
+            db.refresh(operation)
+        
+        return {
+            "success": True,
+            "data": {
+                "id": str(operation.id),
+                "validation_errors": errors
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.delete("/rows/{row_id}")
+async def delete_row(row_id: str, db: Session = Depends(get_db)):
+    """Delete a row/operation"""
+    try:
+        operation = db.query(Operation).filter(Operation.id == row_id).first()
+        
+        if not operation:
+            raise HTTPException(status_code=404, detail="Operation not found")
+        
+        db.delete(operation)
+        db.commit()
+        
+        return {"success": True}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.post("/import")
+async def import_file(
+    file: UploadFile = File(...),
+    entity: str = Form(...),
+    period: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    """Import Excel/CSV file"""
+    try:
+        # Check file extension
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in ['.xlsx', '.xls', '.csv']:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Unsupported file format. Use .xlsx, .xls, or .csv"
+            )
+        
+        # Read file content
+        content = await file.read()
+        
+        # Parse file based on extension
+        if file_ext == '.csv':
+            df = pd.read_csv(io.BytesIO(content))
+        else:
+            df = pd.read_excel(io.BytesIO(content))
+        
+        # Validate required columns
+        required_columns = ['contrepartie', 'reference', 'nature', 'compteLocal', 'compteGroupe', 'date', 'montantLocal']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        if missing_columns:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Missing required columns: {', '.join(missing_columns)}"
+            )
+        
+        # Get or create declaration
+        declaration = db.query(Declaration).filter(
+            and_(Declaration.entity_code == entity, Declaration.period_id == period)
+        ).first()
+        
+        if not declaration:
+            declaration = Declaration(
+                entity_code=entity,
+                period_id=period,
+                status=DeclarationStatus.DRAFT
+            )
+            db.add(declaration)
+            db.commit()
+            db.refresh(declaration)
+        
+        # Process rows
+        operations_created = 0
+        operations_with_errors = 0
+        
+        for index, row in df.iterrows():
+            try:
+                # Convert row to dict and clean data
+                row_data = row.to_dict()
+                
+                # Create operation
+                operation_data = {
+                    "declaration_id": declaration.id,
+                    "counterpart_code": str(row_data.get('contrepartie', '')),
+                    "reference": str(row_data.get('reference', '')),
+                    "flow_nature": str(row_data.get('nature', '')),
+                    "local_account": str(row_data.get('compteLocal', '')),
+                    "group_account": str(row_data.get('compteGroupe', '')),
+                    "document_date": pd.to_datetime(row_data.get('date')).date(),
+                    "currency": str(row_data.get('devise', 'MAD')),
+                    "exchange_rate": float(row_data.get('taux', 1.0)),
+                    "amount_local": float(row_data.get('montantLocal', 0)),
+                    "amount_mad": float(row_data.get('montantMAD', row_data.get('montantLocal', 0))),
+                    "comment": str(row_data.get('commentaire', ''))
+                }
+                
+                operation = Operation(**operation_data)
+                
+                # Validate operation
+                validation_errors = validate_operation_row(row_data)
+                if validation_errors:
+                    operations_with_errors += 1
+                
+                db.add(operation)
+                operations_created += 1
+                
+            except Exception as row_error:
+                operations_with_errors += 1
+                print(f"Row {index + 1} error: {row_error}")
+        
+        db.commit()
+        
+        # Log import
+        log_audit(
+            db, "system", "IMPORT_FILE",
+            f"Imported {operations_created} operations from {file.filename}",
+            entity,
+            {
+                "filename": file.filename,
+                "operations_created": operations_created,
+                "operations_with_errors": operations_with_errors
+            }
+        )
+        
+        return {
+            "success": True,
+            "message": f"File imported successfully",
+            "stats": {
+                "total_rows": len(df),
+                "operations_created": operations_created,
+                "operations_with_errors": operations_with_errors
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Import failed: {str(e)}"
+        )
+
+# Submission and validation endpoints
+@api_router.post("/submit")
+async def submit_declaration(submission_data: Dict[str, Any], db: Session = Depends(get_db)):
+    """Submit declaration"""
+    entity = submission_data.get("entity")
+    period = submission_data.get("period")
+    
+    if not entity or not period:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Entity and period are required"
+        )
+    
+    try:
+        declaration = db.query(Declaration).filter(
+            and_(Declaration.entity_code == entity, Declaration.period_id == period)
+        ).first()
+        
+        if not declaration:
+            raise HTTPException(status_code=404, detail="Declaration not found")
+        
+        # Check if can submit
+        if declaration.can_submit():
+            declaration.submit("system")
+            db.commit()
+            
+            # Log submission
+            log_audit(db, "system", "SUBMIT_DECLARATION", 
+                     f"Declaration submitted for {entity} - {period}", entity)
+            
+            return {
+                "success": True,
+                "data": {
+                    "entityPeriod": f"{entity}:{period}",
+                    "submittedAt": declaration.submitted_at.isoformat(),
+                    "validated": False,
+                    "status": declaration.status
+                }
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot submit declaration in status {declaration.status}"
+            )
+            
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.post("/validate")
+async def validate_declaration(validation_data: Dict[str, Any], db: Session = Depends(get_db)):
+    """Validate declaration"""
+    entity = validation_data.get("entity")
+    period = validation_data.get("period")
+    
+    try:
+        declaration = db.query(Declaration).filter(
+            and_(Declaration.entity_code == entity, Declaration.period_id == period)
+        ).first()
+        
+        if not declaration:
+            raise HTTPException(status_code=404, detail="Declaration not found")
+        
+        if declaration.can_validate():
+            declaration.validate("system")
+            db.commit()
+            
+            # Log validation
+            log_audit(db, "system", "VALIDATE_DECLARATION",
+                     f"Declaration validated for {entity} - {period}", entity)
+            
+            return {
+                "success": True,
+                "data": {
+                    "entityPeriod": f"{entity}:{period}",
+                    "submittedAt": declaration.submitted_at.isoformat() if declaration.submitted_at else None,
+                    "validated": True,
+                    "status": declaration.status
+                }
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,  
+                detail=f"Cannot validate declaration in status {declaration.status}"
+            )
+            
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+@api_router.get("/submissions/{entity}/{period}")
+async def get_submission_status(entity: str, period: str, db: Session = Depends(get_db)):
+    """Get submission status for entity/period"""
+    declaration = db.query(Declaration).filter(
+        and_(Declaration.entity_code == entity, Declaration.period_id == period)
+    ).first()
+    
+    if not declaration:
+        return {
+            "submitted": False,
+            "validated": False,
+            "status": "brouillon"
+        }
+    
+    return {
+        "submitted": declaration.status != DeclarationStatus.DRAFT,
+        "validated": declaration.status in [
+            DeclarationStatus.RECONCILING,
+            DeclarationStatus.FINAL
+        ],
+        "status": declaration.status
+    }
+
+# Reconciliation endpoints
+@api_router.post("/reconcile") 
+async def reconcile_entities(reconciliation_data: Dict[str, Any], db: Session = Depends(get_db)):
+    """Reconcile two entities"""
+    entity_a = reconciliation_data.get("entityA")
+    entity_b = reconciliation_data.get("entityB")
+    period = reconciliation_data.get("period")
+    
+    if not all([entity_a, entity_b, period]):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="entityA, entityB, and period are required"
+        )
+    
+    try:
+        # Get operations from both entities
+        ops_a = db.query(Operation).join(Declaration).filter(
+            and_(
+                Declaration.entity_code == entity_a,
+                Operation.counterpart_code == entity_b,
+                Declaration.period_id == period
+            )
+        ).all()
+        
+        ops_b = db.query(Operation).join(Declaration).filter(
+            and_(
+                Declaration.entity_code == entity_b,
+                Operation.counterpart_code == entity_a,
+                Declaration.period_id == period
+            )
+        ).all()
+        
+        # Simple matching logic
+        matches = []
+        unmatched_a = list(ops_a)
+        unmatched_b = list(ops_b)
+        
+        for op_a in ops_a:
+            for op_b in ops_b:
+                # Match based on reference and amount (1 MAD tolerance)
+                if (op_a.reference == op_b.reference and 
+                    abs(float(op_a.amount_mad or 0) + float(op_b.amount_mad or 0)) < 1):
+                    
+                    matches.append({
+                        "a": {
+                            "id": str(op_a.id),
+                            "reference": op_a.reference,
+                            "amount_mad": float(op_a.amount_mad or 0)
+                        },
+                        "b": {
+                            "id": str(op_b.id),
+                            "reference": op_b.reference,
+                            "amount_mad": float(op_b.amount_mad or 0)
+                        },
+                        "status": "matched",
+                        "comment": "Auto-matched by reference and amount"
+                    })
+                    
+                    if op_a in unmatched_a:
+                        unmatched_a.remove(op_a)
+                    if op_b in unmatched_b:
+                        unmatched_b.remove(op_b)
+                    break
+        
+        # Calculate summary
+        total_a = sum(float(op.amount_mad or 0) for op in ops_a)
+        total_b = sum(float(op.amount_mad or 0) for op in ops_b)
+        matched_amount = sum(float(match["a"]["amount_mad"]) for match in matches)
+        
+        return {
+            "matches": matches,
+            "unmatchedA": [{"id": str(op.id), "reference": op.reference, "amount_mad": float(op.amount_mad or 0)} for op in unmatched_a],
+            "unmatchedB": [{"id": str(op.id), "reference": op.reference, "amount_mad": float(op.amount_mad or 0)} for op in unmatched_b],
+            "summary": {
+                "totalA": total_a,
+                "totalB": total_b,
+                "matched": matched_amount,
+                "unmatchedA": len(unmatched_a),
+                "unmatchedB": len(unmatched_b)
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Reconciliation failed: {str(e)}"
+        )
+
+# Audit endpoints
+@api_router.get("/audit")
+async def get_audit_logs(
+    entity: Optional[str] = Query(None),
+    period: Optional[str] = Query(None),
+    user_id: Optional[str] = Query(None),
+    action: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    """Get audit logs with filters and pagination"""
+    try:
+        # Build query filter
+        query = db.query(AuditLog)
+        
+        if entity:
+            query = query.filter(AuditLog.entity_code == entity)
+        if user_id:
+            query = query.filter(AuditLog.user_id == user_id)
+        if action:
+            query = query.filter(AuditLog.action == action)
+        
+        # Get total count
+        total = query.count()
+        
+        # Get paginated logs
+        skip = (page - 1) * limit
+        logs = query.order_by(AuditLog.timestamp.desc()).offset(skip).limit(limit).all()
+        
+        # Format for frontend
+        data = []
+        for log in logs:
+            data.append({
+                "id": str(log.id),
+                "userId": log.user_id,
+                "action": log.action,
+                "timestamp": log.timestamp.isoformat(),
+                "entityId": log.entity_code,
+                "details": {
+                    "resource_type": log.resource_type,
+                    "resource_id": log.resource_id,
+                    "description": log.description,
+                    "metadata": json.loads(log.metadata) if log.metadata else {}
+                }
+            })
+        
+        total_pages = (total + limit - 1) // limit
+        
+        return {
+            "data": data,
+            "meta": {
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "totalPages": total_pages
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to get audit logs: {str(e)}"
+        )
+
 # Include the API router
 app.include_router(api_router)
 
