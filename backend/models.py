@@ -108,7 +108,7 @@ class Operation(Base):
 class AuditLog(Base):
     __tablename__ = "audit_logs"
     
-    id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(50))
     action = Column(String(50))
     entity_code = Column(String(10))
