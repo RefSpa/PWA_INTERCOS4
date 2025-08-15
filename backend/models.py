@@ -83,8 +83,8 @@ class Declaration(Base):
 class Operation(Base):
     __tablename__ = "operations"
     
-    id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
-    declaration_id = Column(UNIQUEIDENTIFIER, ForeignKey("declarations.id"))
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    declaration_id = Column(String(36), ForeignKey("declarations.id"))
     counterpart_code = Column(String(10), ForeignKey("entities.code"))
     reference = Column(String(50))
     flow_nature = Column(String(50))
