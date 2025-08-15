@@ -887,7 +887,7 @@ async def get_audit_logs(
                     "resource_type": log.resource_type,
                     "resource_id": log.resource_id,
                     "description": log.description,
-                    "metadata": json.loads(log.metadata) if log.metadata else {}
+                    "metadata": json.loads(log.metadata_json) if log.metadata_json else {}
                 }
             })
         
