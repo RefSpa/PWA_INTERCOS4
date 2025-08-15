@@ -146,8 +146,9 @@ async def health_check():
     """Health check endpoint"""
     try:
         db = next(get_db())
-        # Test database connection
-        db.execute("SELECT 1")
+        # Test database connection with SQLAlchemy text
+        from sqlalchemy import text
+        db.execute(text("SELECT 1"))
         return {
             "status": "healthy",
             "service": "INTERCOS API",
