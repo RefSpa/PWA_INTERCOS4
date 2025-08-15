@@ -71,13 +71,13 @@ INTERCOS est une application moderne de réconciliation intragroupe développée
 ### Système
 - **Node.js** >= 18.0.0
 - **Python** >= 3.11
-- **MongoDB** >= 5.0
+- **SQL Server** >= 2019 (ou SQLite pour dev)
 - **Yarn** (gestionnaire de paquets)
 
 ### Outils de développement
 - Git
 - VS Code (recommandé)
-- MongoDB Compass (optionnel)
+- SQL Server Management Studio (SSMS)
 - Postman/Insomnia (test API)
 
 ## 🚀 Installation
