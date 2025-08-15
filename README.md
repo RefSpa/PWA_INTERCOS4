@@ -217,12 +217,15 @@ class Settings(BaseSettings):
 
 ### Démarrage des services
 
-#### 1. MongoDB
+#### 1. SQL Server
 ```bash
-# Démarrer MongoDB
-sudo systemctl start mongodb
-# ou
-brew services start mongodb-community
+# SQL Server sur Linux
+sudo systemctl start mssql-server
+
+# Docker
+docker start sql-server
+
+# Windows: Démarrer via Services Windows
 ```
 
 #### 2. Backend
