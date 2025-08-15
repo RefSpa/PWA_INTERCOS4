@@ -45,7 +45,7 @@ class Period(Base):
 class Declaration(Base):
     __tablename__ = "declarations"
     
-    id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     entity_code = Column(String(10), ForeignKey("entities.code"))
     period_id = Column(String(7), ForeignKey("periods.period_id"))
     status = Column(String(20), default=DeclarationStatus.DRAFT)
