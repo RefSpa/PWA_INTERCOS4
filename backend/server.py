@@ -56,7 +56,7 @@ def log_audit(db: Session, user_id: str, action: str, description: str, entity_c
         action=action,
         entity_code=entity_code,
         description=description,
-        metadata=json.dumps(metadata or {})
+        metadata_json=json.dumps(metadata or {})
     )
     db.add(audit_log)
     db.commit()
