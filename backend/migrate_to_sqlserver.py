@@ -180,7 +180,7 @@ async def migrate_data():
                     resource_type=mongo_log.get("resource_type"),
                     resource_id=mongo_log.get("resource_id"),
                     description=mongo_log.get("description"),
-                    metadata=str(mongo_log.get("metadata", {})),
+                    metadata_json=str(mongo_log.get("metadata", {})),
                     timestamp=mongo_log.get("timestamp", datetime.utcnow())
                 )
                 db.add(audit_log)
