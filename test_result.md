@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Replace MSW mock backend with complete FastAPI backend for intragroup reconciliation application. The application includes Excel import functionality, multi-level reconciliation logic, state-based workflow for declarations, and comprehensive API endpoints."
+user_problem_statement: "Replace MSW mock backend with complete FastAPI backend for intragroup reconciliation application using SQL Server instead of MongoDB. The application includes Excel import functionality, multi-level reconciliation logic, state-based workflow for declarations, and comprehensive API endpoints with SQL Server database."
 
 backend:
   - task: "FastAPI Backend Setup"
