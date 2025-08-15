@@ -54,14 +54,17 @@ INTERCOS est une application moderne de réconciliation intragroupe développée
 
 **Backend:**
 - FastAPI (Python 3.11+)
-- Motor (MongoDB async driver)
+- SQLAlchemy (ORM)
+- SQL Server / SQLite (base de données)
 - Pydantic (validation)
-- Pandas (data processing)
-- JWT (authentication)
+- Pandas (traitement données)
+- JWT (authentification)
 
 **Database:**
-- MongoDB (document store)
-- Collections: declarations, operations, audit_logs, status_checks
+- **Production**: SQL Server (recommandé)
+- **Développement**: SQLite (par défaut)
+- **Alternative**: PostgreSQL, MySQL
+- Collections/Tables: entities, periods, declarations, operations, audit_logs, users
 
 ## 📋 Prérequis
 
