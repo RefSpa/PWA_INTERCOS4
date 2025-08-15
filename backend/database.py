@@ -8,7 +8,7 @@ import os
 load_dotenv()
 
 # Database configuration
-DATABASE_URL = os.getenv("DATABASE_URL", "mssql+pyodbc://sa:YourPassword123@localhost:1433/IntercosBD?driver=ODBC+Driver+17+for+SQL+Server")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./intercos.db")
 
 # Create engine
 engine = create_engine(
@@ -16,8 +16,7 @@ engine = create_engine(
     echo=True,  # Set to False in production
     pool_pre_ping=True,
     connect_args={
-        "check_same_thread": False,
-        "timeout": 30
+        "check_same_thread": False
     } if "sqlite" in DATABASE_URL else {}
 )
 
