@@ -1,7 +1,7 @@
 import { ImportRow } from '@/mocks/handlers'
 
 // Use the backend URL from environment variable
-const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL|| 'http://localhost:8001'
 const API_BASE = `${BACKEND_URL}/api`
 
 console.log('🔗 API Base URL:', API_BASE)
@@ -10,6 +10,7 @@ console.log('🔗 API Base URL:', API_BASE)
 const apiClient = {
   get: async (url: string) => {
     const fullUrl = `${API_BASE}${url}`
+
     console.log('📡 GET:', fullUrl)
     const response = await fetch(fullUrl)
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)

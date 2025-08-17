@@ -5,7 +5,8 @@ import App from './App'
 import './index.css'
 
 console.log('🚀 INTERCOS PWA starting with Real FastAPI Backend...')
-console.log('🔗 Backend URL:', import.meta.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001')
+console.log('🔗 Backend URL:', import.meta.env.REACT_APP_BACKEND_URL ||  'http://localhost:8001')
+// console.log('🔗 Backend URL:', import.meta.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001')
 
 // Initialize React app immediately (no MSW needed)
 function renderApp() {
@@ -21,7 +22,7 @@ function renderApp() {
 
 // Show backend connection notification
 function showBackendNotification() {
-  const backendUrl = import.meta.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'
+  const backendUrl = import.meta.env.REACT_APP_BACKEND_URL || 'http://localhost:8001'
   const notification = document.createElement('div')
   notification.innerHTML = `
     <div id="backend-notification" style="

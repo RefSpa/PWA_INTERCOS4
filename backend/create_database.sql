@@ -129,14 +129,12 @@ END
 GO
 
 -- Insérer des données d'exemple
-IF NOT EXISTS (SELECT * FROM entities WHERE code = 'ENT_001')
+IF NOT EXISTS (SELECT * FROM entities WHERE code = 'DISLOG')
 BEGIN
     INSERT INTO entities (code, name, currency) VALUES 
-    ('ENT_001', 'Filiale Maroc', 'MAD'),
-    ('ENT_002', 'Filiale France', 'EUR'),
-    ('ENT_003', 'Filiale Espagne', 'EUR'),
-    ('ENT_004', 'Filiale Tunisie', 'TND'),
-    ('ENT_005', 'Siège Social', 'MAD');
+    ('DISLOG', 'DISLOG', 'MAD'),
+    ('HMI', 'HMI', 'MAD'),
+    ('KPH', 'KPH', 'MAD');
 END
 GO
 
@@ -153,7 +151,7 @@ GO
 IF NOT EXISTS (SELECT * FROM users WHERE username = 'admin')
 BEGIN
     INSERT INTO users (username, email, hashed_password, entity_code, role) VALUES 
-    ('admin', 'admin@intercos.com', '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'ENT_001', 'admin');
+    ('admin', 'admin@intercos.com', '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'DISLOG', 'admin');
 END
 GO
 

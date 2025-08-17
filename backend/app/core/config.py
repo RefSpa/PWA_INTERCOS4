@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./intercos.db")
     
+    # DATABASE_URL: str = os.getenv("DATABASE_URL", "mssql+pyodbc://sa:sadmin@2025@localhost:1433/IntercosBD?driver=ODBC+Driver+17+for+SQL+Server")
+    # config.py
+    # DATABASE_URL: str = os.getenv(
+    #     "DATABASE_URL", 
+    #     "mssql+pyodbc://sa:sadmin@2025@localhost:1433/IntercosBD?driver=ODBC+Driver+17+for+SQL+Server"
+    # )
     # Security
     SECRET_KEY: str = os.getenv("SECRET_KEY", "intercos-secret-key-change-in-production")
     ALGORITHM: str = "HS256"
