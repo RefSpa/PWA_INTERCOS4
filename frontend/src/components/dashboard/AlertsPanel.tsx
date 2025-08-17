@@ -66,9 +66,9 @@ const defaultAlerts: Alert[] = [
     id: '4',
     type: 'success',
     title: 'Réconciliation terminée',
-    message: 'ENT_002 ↔ ENT_003 - Taux de lettrage: 100%',
+    message: 'HMI ↔ KPH - Taux de lettrage: 100%',
     timestamp: '2025-08-13T16:45:00Z',
-    entity: 'ENT_002'
+    entity: 'HMI'
   }
 ]
 

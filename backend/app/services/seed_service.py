@@ -101,17 +101,17 @@ async def create_sample_data():
         )
         declarations.append(decl_001)
         
-        # Declaration for ENT_002
+        # Declaration for HMI
         decl_002 = Declaration(
-            entity_code="ENT_002",
+            entity_code="HMI",
             period_id=current_month,
             status=DeclarationStatus.RECONCILING,
             total_lines=3,
             total_amount_mad=-480000,  # -4800 EUR in centimes (converted)
             submitted_at=datetime.utcnow() - timedelta(days=1),
             validated_at=datetime.utcnow(),
-            submitted_by="filiale002",
-            validated_by="filiale002"
+            submitted_by="userHMI",
+            validated_by="userHMI"
         )
         declarations.append(decl_002)
         

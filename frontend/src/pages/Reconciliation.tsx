@@ -45,7 +45,7 @@ interface ReconciliationResult {
 
 export default function Reconciliation() {
   const { entity, period } = useAuth()
-  const [counterparty, setCounterparty] = useState('ENT_002')
+  const [counterparty, setCounterparty] = useState('HMI')
   const [view, setView] = useState<ReconciliationView>('globale')
   const [result, setResult] = useState<ReconciliationResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -56,7 +56,7 @@ export default function Reconciliation() {
   })
 
   // Available counterparties (mock data)
-  const counterparties = ['ENT_002', 'ENT_003', 'ENT_004', 'ENT_005', 'ENT_006']
+  const counterparties = ['HMI', 'KPH', ]
 
   const handleReconcile = async () => {
     if (!entity) return
