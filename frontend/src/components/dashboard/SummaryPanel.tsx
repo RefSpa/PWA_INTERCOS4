@@ -18,36 +18,28 @@ interface SummaryPanelProps {
 
 const defaultSummaries: EntitySummary[] = [
   {
-    entityA: 'ENT_001',
-    entityB: 'ENT_002', 
+    entityA: 'DISLOG',
+    entityB: 'HMI', 
     discrepancy: 120000,
     status: 'en-cours',
     lastUpdate: '2025-08-14T10:30:00Z',
     reconciliationRate: 78
   },
   {
-    entityA: 'ENT_001',
-    entityB: 'ENT_003',
+    entityA: 'DISLOG',
+    entityB: 'KPH',
     discrepancy: 0,
     status: 'reconcilie',
     lastUpdate: '2025-08-13T16:45:00Z',
     reconciliationRate: 100
   },
   {
-    entityA: 'ENT_002',
-    entityB: 'ENT_004',
+    entityA: 'HMI',
+    entityB: 'KPH',
     discrepancy: 45000,
     status: 'ouvert',
     lastUpdate: '2025-08-14T08:15:00Z',
     reconciliationRate: 65
-  },
-  {
-    entityA: 'ENT_003',
-    entityB: 'ENT_005',
-    discrepancy: 250000,
-    status: 'bloque',
-    lastUpdate: '2025-08-12T14:20:00Z',
-    reconciliationRate: 45
   }
 ]
 

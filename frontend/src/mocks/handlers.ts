@@ -58,8 +58,8 @@ function seedData() {
   for (let i = 1; i <= 30; i++) {
     store.rows.push({
       id: String(i),
-      entite: i <= 15 ? 'ENT_001' : 'ENT_002',
-      contrepartie: i <= 15 ? 'ENT_002' : 'ENT_001',
+      entite: i <= 15 ? 'DISLOG' : 'HMI',
+      contrepartie: i <= 15 ? 'HMI' : 'DISLOG',
       periode: nowP,
       reference: `FAC-${1000 + i}`,
       nature: i % 3 ? 'VENTE' : 'ACHAT',
@@ -350,8 +350,8 @@ export const handlers = [
     const mockImportedRows: ImportRow[] = [
       {
         id: String(Date.now()),
-        entite: 'ENT_001',
-        contrepartie: 'ENT_002',
+        entite: 'DISLOG',
+        contrepartie: 'HMI',
         periode: dayjs().format('YYYY-MM'),
         reference: 'IMP-001',
         nature: 'VENTE',

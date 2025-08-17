@@ -75,7 +75,7 @@ export const rowsApi = {
   update: (row: ImportRow) => apiClient.post('/rows', row),
   delete: (id: string) => apiClient.delete(`/rows/${id}`),
   
-  import: (file: File, entity: string = 'ENT_001', period: string = '2024-01') => {
+  import: (file: File, entity: string = 'DISLOG', period: string = '2024-01') => {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('entity', entity)

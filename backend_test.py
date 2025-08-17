@@ -85,7 +85,7 @@ class ComprehensiveAPITester:
         login_data = {
             "username": "admin",
             "password": "password",
-            "entity": "ENT_001"
+            "entity": "DISLOG"
         }
         
         success, response = self.run_test(
@@ -118,7 +118,7 @@ class ComprehensiveAPITester:
         success, response = self.run_test(
             "Dashboard Stats",
             "GET",
-            "api/dashboard/stats?entity=ENT_001&period=2024-01",
+            "api/dashboard/stats?entity=DISLOG&period=2024-01",
             200
         )
         return success
@@ -138,7 +138,7 @@ class ComprehensiveAPITester:
         success, response = self.run_test(
             "Dashboard Alerts",
             "GET",
-            "api/dashboard/alerts?entity=ENT_001",
+            "api/dashboard/alerts?entity=DISLOG",
             200
         )
         return success
@@ -149,7 +149,7 @@ class ComprehensiveAPITester:
         success, response = self.run_test(
             "Get Rows/Operations",
             "GET",
-            "api/rows?periode=2024-01&entite=ENT_001",
+            "api/rows?periode=2024-01&entite=DISLOG",
             200
         )
         return success
@@ -158,7 +158,7 @@ class ComprehensiveAPITester:
         """Test creating a row/operation"""
         row_data = {
             "declaration_id": "test-declaration-001",
-            "contrepartie": "ENT_002",
+            "contrepartie": "HMI",
             "reference": "REF-TEST-001",
             "nature": "Vente",
             "compteLocal": "411000",
@@ -204,13 +204,13 @@ class ComprehensiveAPITester:
         """Test file import functionality"""
         # Create a simple CSV test file
         csv_content = """contrepartie,reference,nature,compteLocal,compteGroupe,date,montantLocal
-ENT_002,REF-CSV-001,Achat,411000,411000,2024-01-15,5000.00
-ENT_003,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
+HMI,REF-CSV-001,Achat,411000,411000,2024-01-15,5000.00
+KPH,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
         
         csv_file = io.StringIO(csv_content)
         files = {'file': ('test_import.csv', csv_file.getvalue(), 'text/csv')}
         form_data = {
-            'entity': 'ENT_001',
+            'entity': 'DISLOG',
             'period': '2024-01'
         }
         
@@ -228,7 +228,7 @@ ENT_003,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
     def test_submit_declaration(self):
         """Test declaration submission"""
         submission_data = {
-            "entity": "ENT_001",
+            "entity": "DISLOG",
             "period": "2024-01"
         }
         
@@ -244,7 +244,7 @@ ENT_003,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
     def test_validate_declaration(self):
         """Test declaration validation"""
         validation_data = {
-            "entity": "ENT_001",
+            "entity": "DISLOG",
             "period": "2024-01"
         }
         
@@ -262,7 +262,7 @@ ENT_003,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
         success, response = self.run_test(
             "Get Submission Status",
             "GET",
-            "api/submissions/ENT_001/2024-01",
+            "api/submissions/DISLOG/2024-01",
             200
         )
         return success
@@ -271,8 +271,8 @@ ENT_003,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
     def test_reconcile_entities(self):
         """Test entity reconciliation"""
         reconciliation_data = {
-            "entityA": "ENT_001",
-            "entityB": "ENT_002",
+            "entityA": "DISLOG",
+            "entityB": "HMI",
             "period": "2024-01"
         }
         
@@ -291,7 +291,7 @@ ENT_003,REF-CSV-002,Vente,412000,412000,2024-01-16,7500.25"""
         success, response = self.run_test(
             "Get Audit Logs",
             "GET",
-            "api/audit?entity=ENT_001&page=1&limit=10",
+            "api/audit?entity=DISLOG&page=1&limit=10",
             200
         )
         return success

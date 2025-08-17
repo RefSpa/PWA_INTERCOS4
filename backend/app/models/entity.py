@@ -8,7 +8,7 @@ class Entity(Base):
     """Entity model - represents group companies"""
     __tablename__ = "entities"
     
-    code = Column(String(10), primary_key=True)  # ENT_001, ENT_002, etc.
+    code = Column(String(10), primary_key=True)  # DISLOG, HMI, etc.
     name = Column(String(100), nullable=False)
     legal_name = Column(String(200), nullable=True)
     

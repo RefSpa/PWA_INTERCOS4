@@ -61,7 +61,7 @@ export const useAuth = create<AuthState>()(
               id: 'demo-user',
               username: 'admin',
               email: 'admin@intercos.com', 
-              entity_code: entity || 'ENT_001',
+              entity_code: entity || 'DISLOG',
               role: role
             },
             isLoading: false

@@ -46,7 +46,7 @@ const defaultAlerts: Alert[] = [
     title: 'Approche cut-off',
     message: 'Cut-off dans 5 jours pour la période en cours',
     timestamp: '2025-08-14T10:30:00Z',
-    entity: 'ENT_001'
+    entity: 'DISLOG'
   },
   {
     id: '2',

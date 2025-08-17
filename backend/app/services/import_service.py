@@ -285,8 +285,8 @@ class ImportService:
         """Generate Excel template for import"""
         
         template_data = {
-            'entite': ['ENT_001'],
-            'contrepartie': ['ENT_002'],
+            'entite': ['DISLOG'],
+            'contrepartie': ['HMI'],
             'periode': ['2025-08'],
             'reference': ['FAC-2025-001'],
             'nature': ['VENTE'],

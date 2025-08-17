@@ -17,7 +17,7 @@ export function useRows(filters?: { periode?: string; entite?: string; status?: 
       // Use user's entity and period as defaults
       const effectiveFilters = {
         ...filters,
-        entite: filters?.entite || userEntity || 'ENT_001',
+        entite: filters?.entite || userEntity || 'DISLOG',
         periode: filters?.periode || userPeriod || '2024-01'
       }
       
@@ -73,7 +73,7 @@ export function useRows(filters?: { periode?: string; entite?: string; status?: 
       setLoading(true)
       
       // Use user's entity and period for import
-      const entity = userEntity || 'ENT_001'
+      const entity = userEntity || 'DISLOG'
       const period = userPeriod || '2024-01'
       
       console.log(`📤 Importing file for entity: ${entity}, period: ${period}`)
@@ -116,7 +116,7 @@ export function useDashboardStats(entity?: string, period?: string) {
         setError(null)
         
         // Use user's entity and period as defaults
-        const effectiveEntity = entity || userEntity || 'ENT_001'
+        const effectiveEntity = entity || userEntity || 'DISLOG'
         const effectivePeriod = period || userPeriod || '2024-01'
         
         console.log(`📊 Fetching dashboard stats for entity: ${effectiveEntity}, period: ${effectivePeriod}`)

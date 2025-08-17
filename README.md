@@ -170,10 +170,10 @@ sqlcmd -S localhost -U sa -P YourPassword123! -i backend/create_database.sql
 # /backend/.env
 
 # Production SQL Server
-DATABASE_URL=mssql+pyodbc://sa:YourPassword123!@localhost:1433/IntercosBD?driver=ODBC+Driver+17+for+SQL+Server
+# DATABASE_URL=mssql+pyodbc://sa:YourPassword123!@localhost:1433/IntercosBD?driver=ODBC+Driver+17+for+SQL+Server
 
 # Alternative SQLite pour développement  
-# DATABASE_URL=sqlite:///./intercos.db
+DATABASE_URL=sqlite:///./intercos.db
 
 DB_NAME=IntercosBD
 CORS_ORIGINS=http://localhost:3000,http://localhost:5173
@@ -497,14 +497,14 @@ Content-Type: application/json
 {
   "username": "admin",
   "password": "password",
-  "entity": "ENT_001"
+  "entity": "DISLOG"
 }
 ```
 
 #### Opérations
 ```http
 # Récupérer les opérations
-GET /api/rows?periode=2024-01&entite=ENT_001
+GET /api/rows?periode=2024-01&entite=DISLOG
 
 # Créer une opération
 POST /api/rows
@@ -512,7 +512,7 @@ Content-Type: application/json
 
 {
   "declaration_id": "decl-001",
-  "contrepartie": "ENT_002",
+  "contrepartie": "HMI",
   "reference": "REF-001",
   "montantLocal": 1000.00
 }
@@ -524,7 +524,7 @@ POST /api/import
 Content-Type: multipart/form-data
 
 file: [fichier.xlsx]
-entity: "ENT_001"
+entity: "DISLOG"
 period: "2024-01"
 ```
 
@@ -534,8 +534,8 @@ POST /api/reconcile
 Content-Type: application/json
 
 {
-  "entityA": "ENT_001",
-  "entityB": "ENT_002",
+  "entityA": "DISLOG",
+  "entityB": "HMI",
   "period": "2024-01"
 }
 ```

@@ -94,11 +94,9 @@ def seed_data(db: Session):
         # Check if entities exist
         if db.query(Entity).count() == 0:
             entities = [
-                Entity(code="ENT_001", name="Filiale Maroc", currency="MAD"),
-                Entity(code="ENT_002", name="Filiale France", currency="EUR"),
-                Entity(code="ENT_003", name="Filiale Espagne", currency="EUR"),
-                Entity(code="ENT_004", name="Filiale Tunisie", currency="TND"),
-                Entity(code="ENT_005", name="Siège Social", currency="MAD")
+                Entity(code="DISLOG", name="DISLOG", currency="MAD"),
+                Entity(code="HMI", name="HMI", currency="MAD"),
+                Entity(code="KPH", name="KPH", currency="MAD"),
             ]
             db.add_all(entities)
         
@@ -118,7 +116,7 @@ def seed_data(db: Session):
                 username="admin",
                 email="admin@intercos.com",
                 hashed_password="$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # secret
-                entity_code="ENT_001",
+                entity_code="DISLOG",
                 role="admin"
             )
             db.add(admin_user)
@@ -174,7 +172,7 @@ async def login(credentials: UserLogin, db: Session = Depends(get_db)):
                     username="admin",
                     email="admin@intercos.com",
                     hashed_password="hashed_password",
-                    entity_code=credentials.entity or "ENT_001",
+                    entity_code=credentials.entity or "DISLOG",
                     role="admin"
                 )
                 db.add(user)
@@ -352,7 +350,7 @@ async def get_alerts(
             "title": "Approche cut-off",
             "message": "Cut-off dans 5 jours pour la période en cours",
             "timestamp": datetime.utcnow().isoformat(),
-            "entity": entity or "ENT_001"
+            "entity": entity or "DISLOG"
         })
         
         # Check for high-value operations

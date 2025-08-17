@@ -136,7 +136,7 @@ export default function Reconciliation() {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 rounded-lg border border-blue-200">
                 <Building2 className="h-4 w-4 text-blue-600" />
-                <span className="font-medium text-blue-900">{entity || 'ENT_001'}</span>
+                <span className="font-medium text-blue-900">{entity || 'DISLOG'}</span>
               </div>
               
               <ArrowUpDown className="h-4 w-4 text-gray-400" />

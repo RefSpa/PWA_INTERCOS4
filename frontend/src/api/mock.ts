@@ -30,8 +30,8 @@ export function seed() {
   for (let i=1;i<=20;i++){
     db.rows.push({
       id: String(i),
-      entite: 'ENT_001',
-      contrepartie: i%2? 'ENT_002':'ENT_003',
+      entite: 'DISLOG',
+      contrepartie: i%2? 'HMI':'KPH',
       periode: nowP,
       reference: `FAC-${1000+i}`,
       nature: i%3? 'VENTE':'AVOIR',

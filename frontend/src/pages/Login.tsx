@@ -19,7 +19,7 @@ const profiles = [
       'Suivi des écarts et justifications',
       'Soumission et validation'
     ],
-    entities: ['ENT_001', 'ENT_002', 'ENT_003', 'ENT_004', 'ENT_005']
+    entities: ['DISLOG', 'HMI', 'KPH']
   },
   {
     role: 'siege' as Role,

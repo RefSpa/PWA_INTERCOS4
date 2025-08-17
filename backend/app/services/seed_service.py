@@ -22,33 +22,31 @@ async def create_sample_data():
         
         # Create entities
         entities = [
-            Entity(code="ENT_001", name="Filiale Maroc", country_code="MA", currency="MAD"),
-            Entity(code="ENT_002", name="Filiale France", country_code="FR", currency="EUR"),
-            Entity(code="ENT_003", name="Filiale Espagne", country_code="ES", currency="EUR"),
-            Entity(code="ENT_004", name="Filiale Allemagne", country_code="DE", currency="EUR"),
-            Entity(code="ENT_005", name="Filiale Italie", country_code="IT", currency="EUR"),
+            Entity(code="DISLOG", name="DISLOG", country_code="MA", currency="MAD"),
+            Entity(code="HMI", name="HMI", country_code="MA", currency="MAD"),
+            Entity(code="KPH", name="KPH", country_code="MA", currency="MAD"),
         ]
-        
+
         for entity in entities:
             db.add(entity)
         
         # Create users
         users = [
             User(
-                username="filiale001",
+                username="userDISLOG",
                 email="filiale001@intercos.ma",
                 hashed_password=get_password_hash("password123"),
                 full_name="Utilisateur Filiale 001",
                 role=UserRole.FILIALE,
-                entity_code="ENT_001"
+                entity_code="DISLOG"
             ),
             User(
-                username="filiale002",
+                username="userHMI",
                 email="filiale002@intercos.ma",
                 hashed_password=get_password_hash("password123"),
                 full_name="Utilisateur Filiale 002",
                 role=UserRole.FILIALE,
-                entity_code="ENT_002"
+                entity_code="HMI"
             ),
             User(
                 username="siege",
@@ -89,9 +87,9 @@ async def create_sample_data():
         # Create sample declarations
         declarations = []
         
-        # Declaration for ENT_001
+        # Declaration for DISLOG
         decl_001 = Declaration(
-            entity_code="ENT_001",
+            entity_code="DISLOG",
             period_id=current_month,
             status=DeclarationStatus.RECONCILING,
             total_lines=5,
@@ -125,11 +123,11 @@ async def create_sample_data():
         # Create sample operations
         operations = []
         
-        # Operations for ENT_001 -> ENT_002
+        # Operations for DISLOG -> HMI
         ops_001 = [
             Operation(
                 declaration_id=decl_001.id,
-                counterpart_code="ENT_002",
+                counterpart_code="HMI",
                 reference="FAC-2025-001",
                 flow_nature="VENTE",
                 local_account="701100",
@@ -142,7 +140,7 @@ async def create_sample_data():
             ),
             Operation(
                 declaration_id=decl_001.id,
-                counterpart_code="ENT_002",
+                counterpart_code="HMI",
                 reference="FAC-2025-002",
                 flow_nature="VENTE",
                 local_account="701100",
@@ -155,7 +153,7 @@ async def create_sample_data():
             ),
             Operation(
                 declaration_id=decl_001.id,
-                counterpart_code="ENT_002",
+                counterpart_code="HMI",
                 reference="FAC-2025-003",
                 flow_nature="VENTE",
                 local_account="701100",
@@ -168,11 +166,11 @@ async def create_sample_data():
             )
         ]
         
-        # Operations for ENT_002 -> ENT_001 (counterpart operations)
+        # Operations for HMI -> DISLOG (counterpart operations)
         ops_002 = [
             Operation(
                 declaration_id=decl_002.id,
-                counterpart_code="ENT_001",
+                counterpart_code="DISLOG",
                 reference="FAC-2025-001",
                 flow_nature="ACHAT",
                 local_account="601100",
@@ -185,7 +183,7 @@ async def create_sample_data():
             ),
             Operation(
                 declaration_id=decl_002.id,
-                counterpart_code="ENT_001",
+                counterpart_code="DISLOG",
                 reference="FAC-2025-002",
                 flow_nature="ACHAT",
                 local_account="601100",
@@ -206,8 +204,8 @@ async def create_sample_data():
         
         print("✅ Sample data created successfully")
         print("🔑 Test users:")
-        print("   - filiale001/password123 (ENT_001)")
-        print("   - filiale002/password123 (ENT_002)")
+        print("   - userDISLOG/password123 (DISLOG)")
+        print("   - userHMI/password123 (HMI)")
         print("   - siege/password123 (Siège)")
         print("   - direction/password123 (Direction)")
         

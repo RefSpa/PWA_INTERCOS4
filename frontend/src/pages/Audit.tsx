@@ -262,10 +262,9 @@ export default function Audit() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Toutes les entités</option>
-                <option value="ENT_001">ENT_001</option>
-                <option value="ENT_002">ENT_002</option>
-                <option value="ENT_003">ENT_003</option>
-                <option value="ENT_004">ENT_004</option>
+                <option value="DISLOG">DISLOG</option>
+                <option value="HMI">HMI</option>
+                <option value="KPH">KPH</option>
               </select>
             </div>
 

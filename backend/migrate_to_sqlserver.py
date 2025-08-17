@@ -39,11 +39,9 @@ async def migrate_data():
         # Migration des entités (créer des entités par défaut si pas dans MongoDB)
         print("📦 Migration des entités...")
         entities_data = [
-            {"code": "ENT_001", "name": "Filiale Maroc", "currency": "MAD"},
-            {"code": "ENT_002", "name": "Filiale France", "currency": "EUR"},
-            {"code": "ENT_003", "name": "Filiale Espagne", "currency": "EUR"},
-            {"code": "ENT_004", "name": "Filiale Tunisie", "currency": "TND"},
-            {"code": "ENT_005", "name": "Siège Social", "currency": "MAD"}
+            {"code": "DISLOG", "name": "DISLOG", "currency": "MAD"},
+            {"code": "HMI", "name": "HMI", "currency": "MAD"},
+            {"code": "KPH", "name": "KPH", "currency": "MAD"},
         ]
         
         for entity_data in entities_data:
@@ -81,7 +79,7 @@ async def migrate_data():
                 username="admin",
                 email="admin@intercos.com",
                 hashed_password="$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",
-                entity_code="ENT_001",
+                entity_code="DISLOG",
                 role="admin"
             )
             db.add(admin_user)
@@ -102,7 +100,7 @@ async def migrate_data():
                 
                 declaration = Declaration(
                     id=mongo_decl.get("id"),
-                    entity_code=mongo_decl.get("entity_code", "ENT_001"),
+                    entity_code=mongo_decl.get("entity_code", "DISLOG"),
                     period_id=mongo_decl.get("period_id", "2024-01"),
                     status=mongo_decl.get("status", DeclarationStatus.DRAFT),
                     version=mongo_decl.get("version", 1),
@@ -140,7 +138,7 @@ async def migrate_data():
                 operation = Operation(
                     id=mongo_op.get("id"),
                     declaration_id=mongo_op.get("declaration_id"),
-                    counterpart_code=mongo_op.get("counterpart_code", "ENT_002"),
+                    counterpart_code=mongo_op.get("counterpart_code", "HMI"),
                     reference=mongo_op.get("reference"),
                     flow_nature=mongo_op.get("flow_nature"),
                     local_account=mongo_op.get("local_account"),

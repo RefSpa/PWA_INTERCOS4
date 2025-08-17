@@ -147,7 +147,7 @@ async def get_alerts(
             "title": "Approche cut-off",
             "message": "Cut-off dans 5 jours pour la période en cours",
             "timestamp": datetime.utcnow().isoformat(),
-            "entity": "ENT_001"
+            "entity": "DISLOG"
         })
         
         # Check for critical discrepancies
