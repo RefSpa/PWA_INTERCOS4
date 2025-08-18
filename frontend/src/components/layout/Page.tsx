@@ -17,8 +17,8 @@ export default function Page({ title, children, headerAction, subtitle }: PagePr
         {/* Page Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">{title}</h1>
+            <div className="flex items-baseline gap-3">
+              <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
               {subtitle && (
                 <p className="text-lg text-gray-600">{subtitle}</p>
               )}

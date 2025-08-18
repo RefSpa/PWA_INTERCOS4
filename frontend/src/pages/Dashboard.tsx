@@ -50,7 +50,7 @@ export default function Dashboard() {
     switch (role) {
       case 'filiale':
         return {
-          title: `Vue Filiale - ${entity}`,
+          title: 'Vue Filiale',  //  `Vue Filiale - ${entity}`,
           subtitle: `Période: ${period} — Vos déclarations et réconciliations`
         }
       case 'siege':
@@ -76,15 +76,18 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       {/* Context Header */}
-      <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 border border-blue-100">
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">{context.title}</h2>
-        <p className="text-gray-600">{context.subtitle}</p>
-        {entity && (
-          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 bg-white rounded-lg border border-blue-200">
-            <Users className="h-4 w-4 text-blue-600" />
-            <span className="text-sm font-medium text-gray-700">Entité: {entity}</span>
-          </div>
-        )}
+      <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-2 border border-blue-100">
+        <div className="flex items-baseline gap-10">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">{context.title}</h2>
+          {entity && (
+            <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 bg-white rounded-lg border border-blue-200">
+              <Users className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-gray-700">Entité: {entity}</span>
+            </div>
+          )}
+          <p className="text-gray-600">{context.subtitle}</p>          
+        </div>        
+
       </div>
 
       {/* Key Metrics */}

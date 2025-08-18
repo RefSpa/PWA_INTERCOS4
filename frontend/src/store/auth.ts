@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { authApi } from '@/services/api'
+import { toast } from 'sonner'
 
 export type Role = 'filiale' | 'siege' | 'direction'
 
@@ -49,7 +50,7 @@ export const useAuth = create<AuthState>()(
             token: response.access_token,
             isLoading: false
           })
-          
+          toast.info('✅ Authentication successful:'+response.user)
           console.log('✅ Authentication successful:', response.user)
         } catch (error) {
           console.error('❌ Authentication failed:', error)
