@@ -96,7 +96,7 @@ export function SummaryPanel({ summaries, period }: SummaryPanelProps) {
         
         const response = await dashboardApi.getEntitySummaries(effectivePeriod);
         const appendedResponse = response.concat(defaultSummaries)
-        setEntitySummaries(appendedResponse)
+        setEntitySummaries(response)
         console.log('✅ Appended Entity summaries loaded:', appendedResponse)
       } catch (err) {
         console.error('❌ Entity summaries API failed:', err)
@@ -163,6 +163,7 @@ export function SummaryPanel({ summaries, period }: SummaryPanelProps) {
   }
 
   return (
+  <div >
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
@@ -246,6 +247,75 @@ export function SummaryPanel({ summaries, period }: SummaryPanelProps) {
         </div>
       </CardContent>
     </Card>
+
+     <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Building2 className="h-5 w-5 text-blue-600" />
+          Exemples supplémentaires pour démonstration
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+          {defaultSummaries.map((summary, index) => {
+              const config = statusConfig[summary.status]
+              const StatusIcon = config.icon
+              
+              return (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-4 rounded-lg border bg-gray-50/50 hover:bg-gray-100/50 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <span className="text-gray-900">{summary.entityA}</span>
+                      <span className="text-gray-400">↔</span>
+                      <span className="text-gray-900">{summary.entityB}</span>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="text-sm">
+                        <span className="text-gray-500">Écart:</span>
+                        <span className={`ml-1 font-medium ${getDiscrepancyColor(summary.discrepancy)}`}>
+                          {formatCurrency(summary.discrepancy)}
+                        </span>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-500">Lettrage:</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-sm font-medium">{summary.reconciliationRate}%</span>
+                          <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div 
+                              className={`h-full transition-all duration-300 ${
+                                summary.reconciliationRate >= 90 ? 'bg-green-500' :
+                                summary.reconciliationRate >= 70 ? 'bg-orange-500' : 'bg-red-500'
+                              }`}
+                              style={{ width: `${summary.reconciliationRate}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="text-xs text-gray-500">
+                      MAJ: {formatTimestamp(summary.lastUpdate)}
+                    </div>
+                    
+                    <Badge className={`inline-flex items-center gap-1 ${config.className}`}>
+                      <StatusIcon className="h-3 w-3" />
+                      {config.label}
+                    </Badge>
+                  </div>
+                </div>
+              )
+            })
+
+          }        
+      </CardContent>
+    </Card> 
+  </div> 
   )
 }
 
