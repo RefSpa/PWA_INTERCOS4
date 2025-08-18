@@ -135,44 +135,66 @@ export default function Importer() {
     <div className="space-y-8">
       {/* Import Section */}
       <Card>
-        <CardHeader>
+        {/* <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-blue-600" />
             Import de fichiers
           </CardTitle>
-        </CardHeader>
+        </CardHeader> */}
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              onChange={(e) => e.target.files && handleFileImport(e.target.files[0])}
-              className="hidden"
-            />
-            
-            <Button
-              onClick={() => fileRef.current?.click()}
-              disabled={importLoading}
-              className="flex items-center gap-2"
-            >
-              <Upload className="h-4 w-4" />
-              {importLoading ? 'Import en cours...' : 'Importer CSV/XLSX'}
-            </Button>
-            
-            <Button variant="outline" className="flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              Télécharger gabarit
-            </Button>
-            
-            <Button variant="outline" className="flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4" />
-              Ouvrir Google Sheets
-            </Button>
+          <div className="flex flex-wrap items-center p-2 gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="text-sm">
+                <span className="font-medium text-blue-900">Période:</span>
+                <span className="ml-2 text-blue-700">{period}</span>
+              </div>
+              {entity && (
+                <>
+                  <div className="w-1 h-1 bg-blue-400 rounded-full" />
+                  <div className="text-sm">
+                    <span className="font-medium text-blue-900">Entité:</span>
+                    <span className="ml-2 text-blue-700">{entity}</span>
+                  </div>
+                </>
+              )}
+              <div className="w-1 h-1 bg-blue-400 rounded-full" />
+              <div className="text-sm">
+                <span className="font-medium text-blue-900">Cut-off:</span>
+                <span className="ml-2 text-blue-700">{new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()}/{String(new Date().getMonth() + 1).padStart(2, '0')}</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                onChange={(e) => e.target.files && handleFileImport(e.target.files[0])}
+                className="hidden"
+              />
+              
+              <Button
+                onClick={() => fileRef.current?.click()}
+                disabled={importLoading}
+                className="flex items-center gap-2"
+              >
+                <Upload className="h-4 w-4" />
+                {importLoading ? 'Import en cours...' : 'Importer CSV/XLSX'}
+              </Button>
+              
+              <Button variant="outline" className="flex items-center gap-2">
+                <Download className="h-4 w-4" />
+                Télécharger gabarit
+              </Button>
+              
+              <Button variant="outline" className="flex items-center gap-2">
+                <FileSpreadsheet className="h-4 w-4" />
+                Ouvrir Google Sheets
+              </Button>
+            </div>
           </div>
 
           {/* Context Info */}
-          <div className="flex items-center gap-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+          {/* <div className="flex items-center gap-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
             <div className="text-sm">
               <span className="font-medium text-blue-900">Période:</span>
               <span className="ml-2 text-blue-700">{period}</span>
@@ -191,7 +213,7 @@ export default function Importer() {
               <span className="font-medium text-blue-900">Cut-off:</span>
               <span className="ml-2 text-blue-700">{new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()}/{String(new Date().getMonth() + 1).padStart(2, '0')}</span>
             </div>
-          </div>
+          </div> */}
         </CardContent>
       </Card>
 

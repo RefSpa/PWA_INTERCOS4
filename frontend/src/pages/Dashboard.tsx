@@ -87,7 +87,6 @@ export default function Dashboard() {
           )}
           <p className="text-gray-600">{context.subtitle}</p>          
         </div>        
-
       </div>
 
       {/* Key Metrics */}
