@@ -107,6 +107,16 @@ export const reconciliationApi = {
     apiClient.post('/reconcile', { entityA, entityB, period })
 }
 
+// export const dashboardApi = {
+//   getStats: (entity?: string, period?: string) => {
+//     const params = new URLSearchParams()
+//     if (entity) params.append('entity', entity)
+//     if (period) params.append('period', period)
+    
+//     return apiClient.get(`/dashboard/stats?${params.toString()}`)
+//   }
+// }
+
 export const dashboardApi = {
   getStats: (entity?: string, period?: string) => {
     const params = new URLSearchParams()
@@ -114,6 +124,20 @@ export const dashboardApi = {
     if (period) params.append('period', period)
     
     return apiClient.get(`/dashboard/stats?${params.toString()}`)
+  },
+
+  getEntitySummaries: (period?: string) => {
+    const params = new URLSearchParams()
+    if (period) params.append('period', period)
+    
+    return apiClient.get(`/dashboard/entity-summaries?${params.toString()}`)
+  },
+
+  getAlerts: (entity?: string) => {
+    const params = new URLSearchParams()
+    if (entity) params.append('entity', entity)
+    
+    return apiClient.get(`/dashboard/alerts?${params.toString()}`)
   }
 }
 

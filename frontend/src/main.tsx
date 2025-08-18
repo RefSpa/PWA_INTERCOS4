@@ -32,9 +32,10 @@ function showBackendNotification() {
       font-family: system-ui, sans-serif; font-size: 14px;
       max-width: 350px; animation: slideInLeft 0.5s ease-out;
     ">
-      🟢 Backend connecté: ${backendUrl}/api
+      🟢 Backend connecté
+     
     </div>
-  `
+  ` // 🟢 Backend connecté: ${backendUrl}/api
   
   document.body.appendChild(notification)
   setTimeout(() => notification.remove(), 4000)

@@ -98,7 +98,7 @@ export default function Dashboard() {
           icon={<Target className="h-4 w-4" />}
           trend={{
             value: 5,
-            label: "vs mois dernier",
+            label: "vs période précédente",
             isPositive: true
           }}
         />
@@ -110,12 +110,37 @@ export default function Dashboard() {
           icon={<AlertTriangle className="h-4 w-4" />}
           trend={{
             value: -15,
-            label: "vs semaine dernière",
+            label: "vs période précédente",
             isPositive: true
           }}
         />
+
         
         <StatsCard
+          title="Montant total opérations"
+          value={stats?.totalAmount || 0}
+          description="Amélioration C.A"
+          icon={<AlertTriangle className="h-4 w-4" />}
+          trend={{
+            value: 10,
+            label: "vs période précédente",
+            isPositive: true
+          }}
+        />
+
+        <StatsCard
+          title="Nombre opérations"
+          value={stats?.totalRows || 0}
+          description="Amélioration Nb Op."
+          icon={<AlertTriangle className="h-4 w-4" />}
+          trend={{
+            value: 10,
+            label: "vs période précédente",
+            isPositive: true
+          }}
+        />
+
+        {/* <StatsCard
           title="Âge moyen des écarts"
           value={stats?.averageAge || "24 j"}
           description="Temps de résolution moyen"
@@ -132,7 +157,7 @@ export default function Dashboard() {
           value={stats?.unlocks || 2}
           description="Actions exceptionnelles"
           icon={<Unlock className="h-4 w-4" />}
-        />
+        /> */}
       </StatsGrid>
 
       {/* Additional Metrics for Different Roles */}
@@ -140,7 +165,7 @@ export default function Dashboard() {
         <StatsGrid className="lg:grid-cols-3">
           <StatsCard
             title="Volume total"
-            value={formatCurrency(stats?.totalAmount || 45680000)}
+            value={formatCurrency(stats?.totalAmount || 0)}
             description="Montant MAD traité ce mois"
             icon={<DollarSign className="h-4 w-4" />}
           />

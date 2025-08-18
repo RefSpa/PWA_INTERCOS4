@@ -24,7 +24,7 @@ export function StatsCard({
   className 
 }: StatsCardProps) {
   return (
-    <Card className={cn("transition-all duration-200 hover:shadow-md", className)}>
+    <Card className={cn("transition-all duration-200 hover:shadow-md ", className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
