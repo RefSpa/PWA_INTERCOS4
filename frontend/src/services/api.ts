@@ -107,16 +107,6 @@ export const reconciliationApi = {
     apiClient.post('/reconcile', { entityA, entityB, period })
 }
 
-// export const dashboardApi = {
-//   getStats: (entity?: string, period?: string) => {
-//     const params = new URLSearchParams()
-//     if (entity) params.append('entity', entity)
-//     if (period) params.append('period', period)
-    
-//     return apiClient.get(`/dashboard/stats?${params.toString()}`)
-//   }
-// }
-
 export const dashboardApi = {
   getStats: (entity?: string, period?: string) => {
     const params = new URLSearchParams()

@@ -259,7 +259,7 @@ export default function Reconciliation() {
                 <div className="p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border">
                   <h4 className="font-medium text-gray-900 mb-2">Résumé de la réconciliation</h4>
                   <p className="text-sm text-gray-700">
-                    Sur un total de <strong>{result.summary.totalA + result.summary.totalB}</strong> opérations,{' '}
+                    Sur un Montant total de <strong>{result.summary.totalA + result.summary.totalB}</strong> MAD,{' '}
                     <strong>{result.summary.matched}</strong> correspondances ont été identifiées automatiquement.{' '}
                     {result.summary.unmatchedA + result.summary.unmatchedB > 0 && (
                       <>Il reste <strong>{result.summary.unmatchedA + result.summary.unmatchedB}</strong> écarts à analyser manuellement.</>

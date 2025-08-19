@@ -60,9 +60,10 @@ export default function Topbar() {
           {/* Logo & Brand */}
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-                <Building2 className="h-5 w-5 text-white" />
-              </div>
+              {/* <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center"> */}
+                {/* <Building2 className="h-5 w-5 text-white" /> */}
+                <img src="/logo2.png" alt="icon" className="h-12 w-13 pt-2" />
+              {/* </div> */}
               <div>
                 <h1 className="text-xl font-bold text-gray-900">INTERCOS</h1>
                 <p className="text-xs text-gray-500">Réconciliation Intragroupe</p>

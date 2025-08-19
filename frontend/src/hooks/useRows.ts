@@ -18,7 +18,7 @@ export function useRows(filters?: { periode?: string; entite?: string; status?: 
       const effectiveFilters = {
         ...filters,
         entite: filters?.entite || userEntity || 'DISLOG',
-        periode: filters?.periode || userPeriod || '2024-01'
+        periode: filters?.periode || userPeriod || '2025-01'
       }
       
       console.log('🔍 Fetching rows with filters:', effectiveFilters)
