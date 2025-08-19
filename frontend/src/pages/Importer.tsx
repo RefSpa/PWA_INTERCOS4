@@ -54,21 +54,25 @@ export default function Importer() {
     checkReconciliationStatus()
   }, [entity, period, rows])
 
-  // Check if reconciliation has been FINALIZED (not just started)
+  // Check if reconciliation has been started (status === 'reconciliation')
   const checkReconciliationStatus = () => {
     if (!entity || rows.length === 0) {
       setReconciliationStarted(false)
       return
     }
 
-    // Only block if operations are actually reconciled/validated
-    // Not just because reconciliation endpoint returns data
+    // Block if any operations have status 'reconciliation'
     const hasReconciledRows = rows.some(row => 
       row.status === 'reconciliation' 
     )
 
     setReconciliationStarted(hasReconciledRows)
-    console.log('Reconciliation check:', { hasReconciledRows, rowsCount: rows.length })
+    console.log('Reconciliation check:', { 
+      hasReconciledRows, 
+      rowsCount: rows.length,
+      entity,
+      period 
+    })
   }
 
   // Calculate totals
@@ -116,6 +120,7 @@ export default function Importer() {
       setValidationErrors([])
     } catch (error) {
       toast.error('Erreur lors de la suppression des données')
+      console.error('Delete all data error:', error)
     } finally {
       setDeleteLoading(false)
     }
@@ -123,7 +128,10 @@ export default function Importer() {
 
   // Handle file import with existing data check
   const handleFileImport = async (file: File) => {
-    if (!entity) return
+    if (!entity) {
+      toast.error('Aucune entité sélectionnée')
+      return
+    }
 
     // Check if reconciliation has started
     if (reconciliationStarted) {
@@ -155,6 +163,7 @@ export default function Importer() {
       } catch (error) {
         setDeleteLoading(false)
         toast.error('Erreur lors de la suppression des données précédentes')
+        console.error('Delete existing data error:', error)
         return
       }
     }
@@ -172,10 +181,11 @@ export default function Importer() {
         setValidationErrors([])
       }
       
-      // Refresh reconciliation status
-      await checkReconciliationStatus()
+      // Refresh data and reconciliation status
+      await fetchRows()
     } catch (err) {
       toast.error('Erreur lors de l\'import du fichier')
+      console.error('File import error:', err)
     } finally {
       setImportLoading(false)
     }
@@ -191,22 +201,49 @@ export default function Importer() {
     try {
       await deleteRow(id)
       toast.success('Ligne supprimée')
-      await checkReconciliationStatus()
+      await fetchRows()
     } catch (err) {
       toast.error('Erreur lors de la suppression')
+      console.error('Delete row error:', err)
     }
   }
 
-  // Handle row edit (placeholder)
+  // Handle row edit (enhanced placeholder)
   const handleEditRow = (id: string) => {
-    console.log('Edit row:', id)
+    if (reconciliationStarted) {
+      toast.error('Édition impossible - Réconciliation en cours')
+      return
+    }
+
+    // Find the row to edit
+    const rowToEdit = rows.find(row => row.id === id)
+    if (!rowToEdit) {
+      toast.error('Ligne non trouvée')
+      return
+    }
+
+    console.log('Edit row:', { id, row: rowToEdit })
     // TODO: Implement edit functionality
-    toast.info('Fonction d\'édition à implémenter')
+    // This could open a modal or navigate to an edit page
+    toast.info(`Édition de la ligne ${rowToEdit.reference} - Fonction à implémenter`)
   }
 
   // Submit declaration
   const handleSubmit = async () => {
-    if (!entity) return
+    if (!entity) {
+      toast.error('Aucune entité sélectionnée')
+      return
+    }
+    
+    if (rows.length === 0) {
+      toast.error('Aucune donnée à soumettre')
+      return
+    }
+
+    if (validationErrors.length > 0) {
+      toast.error('Veuillez corriger les erreurs avant de soumettre')
+      return
+    }
     
     try {
       await submissionsApi.submit(entity, period)
@@ -215,12 +252,16 @@ export default function Importer() {
       await fetchRows()
     } catch (err) {
       toast.error('Erreur lors de la soumission')
+      console.error('Submit error:', err)
     }
   }
 
   // Validate declaration
   const handleValidate = async () => {
-    if (!entity) return
+    if (!entity) {
+      toast.error('Aucune entité sélectionnée')
+      return
+    }
     
     try {
       await submissionsApi.validate(entity, period)
@@ -229,6 +270,7 @@ export default function Importer() {
       await fetchRows()
     } catch (err) {
       toast.error('Erreur lors de la validation')
+      console.error('Validate error:', err)
     }
   }
 
@@ -245,6 +287,17 @@ export default function Importer() {
     <div className="space-y-8">
       {/* Import Section */}
       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5 text-blue-600" />
+            Import de fichiers
+            {reconciliationStarted && (
+              <Badge className="ml-auto bg-red-100 text-red-800">
+                Réconciliation en cours
+              </Badge>
+            )}
+          </CardTitle>
+        </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between p-2">
             <div className="flex flex-wrap items-center gap-4">
@@ -276,7 +329,7 @@ export default function Importer() {
                 </>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <input
                 ref={fileRef}
                 type="file"
@@ -321,7 +374,7 @@ export default function Importer() {
               <AlertTriangle className="h-5 w-5 text-red-600" />
               <div className="text-sm text-red-800">
                 <span className="font-medium">Réconciliation en cours</span>
-                <span className="ml-2">- L'import et la suppression de données sont désactivés</span>
+                <span className="ml-2">- L'import, l'édition et la suppression de données sont désactivés</span>
               </div>
             </div>
           )}
@@ -361,7 +414,7 @@ export default function Importer() {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Eye className="h-5 w-5 text-green-600" />
-              Données importées
+              Données importées ({rows.length} lignes)
             </CardTitle>
             
             <div className="flex items-center gap-3">
@@ -388,8 +441,13 @@ export default function Importer() {
               {/* Action Buttons */}
               <Button 
                 onClick={handleSubmit}
-                disabled={submissionStatus.submitted || validationErrors.length > 0}
+                disabled={submissionStatus.submitted || validationErrors.length > 0 || rows.length === 0}
                 className="flex items-center gap-2"
+                title={
+                  rows.length === 0 ? "Aucune donnée à soumettre" :
+                  validationErrors.length > 0 ? "Corriger les erreurs avant soumission" :
+                  submissionStatus.submitted ? "Déjà soumis" : "Soumettre la déclaration"
+                }
               >
                 <Send className="h-4 w-4" />
                 Soumettre
@@ -400,6 +458,10 @@ export default function Importer() {
                 onClick={handleValidate}
                 disabled={!submissionStatus.submitted || submissionStatus.validated}
                 className="flex items-center gap-2"
+                title={
+                  !submissionStatus.submitted ? "Soumission requise avant validation" :
+                  submissionStatus.validated ? "Déjà validé" : "Valider la déclaration"
+                }
               >
                 <CheckCircle className="h-4 w-4" />
                 Valider
@@ -410,7 +472,7 @@ export default function Importer() {
         
         <CardContent>
           {/* Summary Stats */}
-          {viewMode !== 'detail' && (          
+          {viewMode === 'synthese' && (          
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               <div className="p-4 bg-gray-50 rounded-lg">
                 <div className="text-2xl font-bold text-gray-900">{rows.length}</div>
@@ -476,7 +538,7 @@ export default function Importer() {
 // import { Button } from '@/components/ui/Button'
 // import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 // import { Badge } from '@/components/ui/Badge'
-// import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
+// import { PaginatedDataTable } from '@/components/ui/PaginatedDataTable'
 
 // import { useRows } from '@/hooks/useRows'
 // import { useAuth } from '@/store/auth'
@@ -514,63 +576,21 @@ export default function Importer() {
 //   }, [entity, period, rows])
 
 //   // Check if reconciliation has been FINALIZED (not just started)
-// const checkReconciliationStatus = () => {
-//   if (!entity || rows.length === 0) {
-//     setReconciliationStarted(false)
-//     return
+//   const checkReconciliationStatus = () => {
+//     if (!entity || rows.length === 0) {
+//       setReconciliationStarted(false)
+//       return
+//     }
+
+//     // Only block if operations are actually reconciled/validated
+//     // Not just because reconciliation endpoint returns data
+//     const hasReconciledRows = rows.some(row => 
+//       row.status === 'reconciliation' 
+//     )
+
+//     setReconciliationStarted(hasReconciledRows)
+//     console.log('Reconciliation check:', { hasReconciledRows, rowsCount: rows.length })
 //   }
-
-//   // Only block if operations are actually reconciled/validated
-//   // Not just because reconciliation endpoint returns data
-//   const hasReconciledRows = rows.some(row => 
-//     // row.status === 'reconciled' || 
-//     // row.status === 'final' ||
-//      row.status === 'reconciliation' 
-//     // (row as any).isReconciled === 1  //true
-//   )
-
-//   setReconciliationStarted(hasReconciledRows)
-//   console.log('Reconciliation check:', { hasReconciledRows, rowsCount: rows.length })
-// }
-
-//   // Check if reconciliation has started with any counterpart
-//   // const checkReconciliationStatus = async () => {
-//   //   if (!entity || rows.length === 0) {
-//   //     setReconciliationStarted(false)
-//   //     return
-//   //   }
-
-//   //   try {
-//   //     setCheckingReconciliation(true)
-      
-//   //     // Get unique counterparts from current rows
-//   //     const counterparts = [...new Set(rows.map(row => row.contrepartie))]
-      
-//   //     // Check reconciliation status for each counterpart
-//   //     for (const counterpart of counterparts) {
-//   //       try {
-//   //         // Try to get reconciliation data - if it exists, reconciliation has started
-//   //         const reconciliationResult = await reconciliationApi.reconcile(entity, counterpart, period)
-//   //         if (reconciliationResult && (reconciliationResult.matches?.length > 0 || 
-//   //             reconciliationResult.unmatchedA?.length > 0 || 
-//   //             reconciliationResult.unmatchedB?.length > 0)) {
-//   //           setReconciliationStarted(true)
-//   //           return
-//   //         }
-//   //       } catch (error) {
-//   //         // If error, assume no reconciliation started for this counterpart
-//   //         continue
-//   //       }
-//   //     }
-      
-//   //     setReconciliationStarted(false)
-//   //   } catch (error) {
-//   //     console.error('Error checking reconciliation status:', error)
-//   //     setReconciliationStarted(false)
-//   //   } finally {
-//   //     setCheckingReconciliation(false)
-//   //   }
-//   // }
 
 //   // Calculate totals
 //   const totals = rows.reduce((acc, row) => {
@@ -698,6 +718,13 @@ export default function Importer() {
 //     }
 //   }
 
+//   // Handle row edit (placeholder)
+//   const handleEditRow = (id: string) => {
+//     console.log('Edit row:', id)
+//     // TODO: Implement edit functionality
+//     toast.info('Fonction d\'édition à implémenter')
+//   }
+
 //   // Submit declaration
 //   const handleSubmit = async () => {
 //     if (!entity) return
@@ -806,11 +833,6 @@ export default function Importer() {
 //                 <Download className="h-4 w-4" />
 //                 Télécharger gabarit
 //               </Button>
-              
-//               {/* <Button variant="outline" className="flex items-center gap-2">
-//                 <FileSpreadsheet className="h-4 w-4" />
-//                 Ouvrir Google Sheets
-//               </Button> */}
 //             </div>
 //           </div>
 
@@ -855,7 +877,7 @@ export default function Importer() {
 //       )}
 
 //       {/* Data Overview */}
-//       <Card >
+//       <Card>
 //         <CardHeader>
 //           <div className="flex items-center justify-between">
 //             <CardTitle className="flex items-center gap-2">
@@ -931,6 +953,7 @@ export default function Importer() {
 //               </div>
 //             </div>
 //           )}
+
 //           {/* Data Table - Only show in detail mode */}
 //           {viewMode === 'detail' && (
 //             rows.length === 0 ? (
@@ -940,60 +963,12 @@ export default function Importer() {
 //                 <p className="text-sm text-gray-500">Importez un fichier CSV ou Excel pour commencer</p>
 //               </div>
 //             ) : (
-//               <div className="border rounded-lg overflow-hidden">
-//                 <Table>
-//                   <TableHeader>
-//                     <TableRow>
-//                       <TableHead>Statut</TableHead>
-//                       <TableHead>Référence</TableHead>
-//                       <TableHead>Entité</TableHead>
-//                       <TableHead>Contrepartie</TableHead>
-//                       <TableHead>Date</TableHead>
-//                       <TableHead>Nature</TableHead>
-//                       <TableHead>Devise</TableHead>
-//                       <TableHead>Montant Local</TableHead>
-//                       <TableHead>Montant MAD</TableHead>
-//                       <TableHead>Actions</TableHead>
-//                     </TableRow>
-//                   </TableHeader>
-//                   <TableBody>
-//                     {rows.map((row) => (
-//                       <TableRow key={row.id} className="hover:bg-gray-50">
-//                         <TableCell>
-//                           <Badge className={getStatusColor(row.status)}>
-//                             {getStatusLabel(row.status)}
-//                           </Badge>
-//                         </TableCell>
-//                         <TableCell className="font-medium">{row.reference}</TableCell>
-//                         <TableCell>{row.entite}</TableCell>
-//                         <TableCell>{row.contrepartie}</TableCell>
-//                         <TableCell>{formatDate(row.date)}</TableCell>
-//                         <TableCell>{row.nature}</TableCell>
-//                         <TableCell>{row.devise}</TableCell>
-//                         <TableCell>{row.montantLocal.toLocaleString()}</TableCell>
-//                         <TableCell className="font-medium">{formatCurrency(row.montantMAD)}</TableCell>
-//                         <TableCell>
-//                           <div className="flex items-center gap-2">
-//                             <Button variant="ghost" size="icon" className="h-8 w-8">
-//                               <Edit className="h-4 w-4" />
-//                             </Button>
-//                             <Button 
-//                               variant="ghost" 
-//                               size="icon" 
-//                               className="h-8 w-8 text-red-600 hover:text-red-700"
-//                               onClick={() => handleDeleteRow(row.id)}
-//                               disabled={reconciliationStarted}
-//                               title={reconciliationStarted ? "Suppression impossible - Réconciliation en cours" : "Supprimer cette ligne"}
-//                             >
-//                               <Trash2 className="h-4 w-4" />
-//                             </Button>
-//                           </div>
-//                         </TableCell>
-//                       </TableRow>
-//                     ))}
-//                   </TableBody>
-//                 </Table>
-//               </div>
+//               <PaginatedDataTable
+//                 data={rows}
+//                 onEdit={handleEditRow}
+//                 onDelete={handleDeleteRow}
+//                 reconciliationStarted={reconciliationStarted}
+//               />
 //             )
 //           )}
 //         </CardContent>

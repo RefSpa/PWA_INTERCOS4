@@ -415,11 +415,12 @@ async def get_rows(
                 "montantLocal": float(op.amount_local) if op.amount_local else 0.0,
                 "montantMAD": float(op.amount_mad) if op.amount_mad else 0.0,
                 "commentaire": op.comment or "",
-                "status": op.declaration.status,
+                "status": "reconciliation" if op.declaration.status == DeclarationStatus.RECONCILING else op.declaration.status.lower(),
                 "submittedAt": op.declaration.submitted_at.isoformat() if op.declaration.submitted_at else None,
                 "validatedAt": None,  # Would come from validation timestamp
                 "validationErrors": []  # Would come from validation logic
             })
+            # "status": op.declaration.status,
         
         return {
             "data": data,
