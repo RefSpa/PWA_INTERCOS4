@@ -321,66 +321,71 @@ export default function Importer() {
           </div>
 
           {/* Data Table */}
-          {rows.length === 0 ? (
-            <div className="text-center py-12">
-              <FileSpreadsheet className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 mb-2">Aucune donnée importée</p>
-              <p className="text-sm text-gray-500">Importez un fichier CSV ou Excel pour commencer</p>
-            </div>
-          ) : (
-            <div className="border rounded-lg overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Statut</TableHead>
-                    <TableHead>Référence</TableHead>
-                    <TableHead>Entité</TableHead>
-                    <TableHead>Contrepartie</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Nature</TableHead>
-                    <TableHead>Devise</TableHead>
-                    <TableHead>Montant Local</TableHead>
-                    <TableHead>Montant MAD</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id} className="hover:bg-gray-50">
-                      <TableCell>
-                        <Badge className={getStatusColor(row.status)}>
-                          {getStatusLabel(row.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-medium">{row.reference}</TableCell>
-                      <TableCell>{row.entite}</TableCell>
-                      <TableCell>{row.contrepartie}</TableCell>
-                      <TableCell>{formatDate(row.date)}</TableCell>
-                      <TableCell>{row.nature}</TableCell>
-                      <TableCell>{row.devise}</TableCell>
-                      <TableCell>{row.montantLocal.toLocaleString()}</TableCell>
-                      <TableCell className="font-medium">{formatCurrency(row.montantMAD)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-red-600 hover:text-red-700"
-                            onClick={() => handleDeleteRow(row.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+            {viewMode === 'detail' && (
+                rows.length === 0 ? (
+                  <div className="text-center py-12">
+                    <FileSpreadsheet className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 mb-2">Aucune donnée importée</p>
+                    <p className="text-sm text-gray-500">Importez un fichier CSV ou Excel pour commencer</p>
+                  </div>
+                ) : (
+                  <div className="border rounded-lg overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Statut</TableHead>
+                          <TableHead>Référence</TableHead>
+                          <TableHead>Entité</TableHead>
+                          <TableHead>Contrepartie</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Nature</TableHead>
+                          <TableHead>Devise</TableHead>
+                          <TableHead>Montant Local</TableHead>
+                          <TableHead>Montant MAD</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {rows.map((row) => (
+                          <TableRow key={row.id} className="hover:bg-gray-50">
+                            <TableCell>
+                              <Badge className={getStatusColor(row.status)}>
+                                {getStatusLabel(row.status)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="font-medium">{row.reference}</TableCell>
+                            <TableCell>{row.entite}</TableCell>
+                            <TableCell>{row.contrepartie}</TableCell>
+                            <TableCell>{formatDate(row.date)}</TableCell>
+                            <TableCell>{row.nature}</TableCell>
+                            <TableCell>{row.devise}</TableCell>
+                            <TableCell>{row.montantLocal.toLocaleString()}</TableCell>
+                            <TableCell className="font-medium">{formatCurrency(row.montantMAD)}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-8 w-8 text-red-600 hover:text-red-700"
+                                  onClick={() => handleDeleteRow(row.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )
+              )
+            }
+
+            
         </CardContent>
       </Card>
     </div>

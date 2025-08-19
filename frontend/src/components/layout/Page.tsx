@@ -13,9 +13,9 @@ export default function Page({ title, children, headerAction, subtitle }: PagePr
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <Topbar />
       
-      <main className="w-full px-4 sm:px-6 lg:px-8 p-4 mx-[30px] my-0">
+      <main className="w-full sm:px-6 lg:px-8 p-4 mx-[30px] my-0">
         {/* Page Header */}
-        <div className="mb-2">
+        <div className="mb-4 mt-4">
           <div className="flex items-center justify-between">
             <div className="flex items-baseline gap-3">
               <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
