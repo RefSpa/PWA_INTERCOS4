@@ -20,7 +20,7 @@ export function PaginatedDataTable({
   reconciliationStarted = false 
 }: PaginatedDataTableProps) {
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(25)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   // Pagination logic
   const totalPages = Math.ceil(data.length / itemsPerPage)
@@ -112,7 +112,7 @@ export function PaginatedDataTable({
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-600">Lignes par page:</span>
             <div className="flex items-center border rounded-md">
-              {[25, 50, 100].map((size) => (
+              {[10, 25, 50, 100].map((size) => (
                 <Button
                   key={size}
                   variant={itemsPerPage === size ? "default" : "ghost"}

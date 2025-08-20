@@ -73,29 +73,30 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4">
       <div className="w-full max-w-6xl">
         {/* Header */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-              <Building2 className="h-7 w-7 text-white" />
-            </div>
+            {/* <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center"> */}
+              {/* <Building2 className="h-7 w-7 text-white" /> */}
+                <img src="/logo2.png" alt="icon" className="h-12 w-13 pt-2" />
+            {/* </div> */}
             <div>
               <h1 className="text-4xl font-bold text-gray-900">INTERCOS</h1>
               <p className="text-lg text-gray-600">Réconciliation Intragroupe</p>
             </div>
           </div>
           
-          <div className="max-w-2xl mx-auto">
+          {/* <div className="max-w-2xl mx-auto">
             <h2 className="text-2xl font-semibold text-gray-800 mb-3">
               Choisissez votre profil d'accès
             </h2>
             <p className="text-gray-600">
               Accédez à l'application avec les droits correspondant à votre rôle dans le processus de réconciliation
             </p>
-          </div>
+          </div> */}
         </div>
 
         {/* Profile Selection */}
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
+        <div className="grid md:grid-cols-3 gap-6 mb-4">
           {profiles.map((profile) => {
             const Icon = profile.icon
             const isSelected = selectedProfile === profile.role
@@ -201,7 +202,7 @@ export default function Login() {
         </div>
 
         {/* Footer */}
-        <div className="mt-16 text-center">
+        <div className="mt-4 text-center">
           <div className="inline-flex items-center gap-4 px-6 py-3 bg-white/80 rounded-full border border-gray-200 backdrop-blur-sm">
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
