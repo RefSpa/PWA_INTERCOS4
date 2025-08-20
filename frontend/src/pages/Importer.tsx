@@ -363,7 +363,7 @@ export default function Importer() {
               
               <Button variant="outline" className="flex items-center gap-2">
                 <Download className="h-4 w-4" />
-                Télécharger gabarit
+                Télécharger Modèle
               </Button>
             </div>
           </div>
